@@ -28,7 +28,7 @@ variable "project_name" {
 variable "git_repository_url" {
   description = "The URL of the Git repository to clone."
   type        = string
-  default     = "https://github.com/wetruck-ai/telebirr-integration.git"
+  default     = "wetruck-ai/telebirr-integration.git"
 }
 
 variable "github_app_id_secret_name" {
