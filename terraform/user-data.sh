@@ -2,7 +2,7 @@
 
 # Update and install dependencies
 apt-get update
-apt-get install -y docker.io docker-compose awscli jq
+apt-get install -y docker.io docker-compose awscli jq basez certbot
 
 # Install gh cli
 curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
@@ -25,7 +25,12 @@ IAT=$(($NOW - 60))
 EXP=$(($NOW + 600))
 HEADER=$(echo -n '{"alg":"RS256","typ":"JWT"}' | base64url)
 PAYLOAD=$(echo -n "{\"iat\":$IAT,\"exp\":$EXP,\"iss\":\"$APP_ID\"}" | base64url)
-SIGNATURE=$(echo -n "$HEADER.$PAYLOAD" | openssl dgst -sha256 -sign <(echo -n "$PRIVATE_KEY") | base64url)
+
+# Write private key to a temporary file for openssl
+echo "$PRIVATE_KEY" > /tmp/private_key.pem
+SIGNATURE=$(echo -n "$HEADER.$PAYLOAD" | openssl dgst -sha256 -sign /tmp/private_key.pem -binary | base64 -w 0 | tr -d '=' | tr '+' '-' | tr '/' '_')
+rm /tmp/private_key.pem
+
 JWT="$HEADER.$PAYLOAD.$SIGNATURE"
 
 # Get installation ID
@@ -39,6 +44,10 @@ cd /home/ubuntu
 git clone https://x-access-token:$INSTALLATION_TOKEN@github.com/${git_repository_url} app
 
 cd app
+
+# Remove env_file from docker-compose.yml
+sed -i '/env_file:/d' docker-compose.yml
+sed -i '/  - .env/d' docker-compose.yml
 
 # Obtain SSL certificate
 certbot certonly --standalone -d ${domain_name} --non-interactive --agree-tos -m todd@wetruck.ai
