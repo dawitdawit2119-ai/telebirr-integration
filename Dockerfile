@@ -1,7 +1,7 @@
 FROM python:3.11-slim
 
 # Install poetry
-RUN pip install poetry
+RUN pip install poetry==1.8.3
 
 # Set the working directory
 WORKDIR /app
@@ -10,7 +10,7 @@ WORKDIR /app
 COPY pyproject.toml poetry.lock ./
 
 # Install the dependencies
-RUN poetry install --no-root
+RUN poetry install --no-root --without dev
 
 # Copy the application code
 COPY . .
