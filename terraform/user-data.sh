@@ -36,7 +36,7 @@ INSTALLATION_TOKEN=$(curl -s -X POST -H "Authorization: Bearer $JWT" -H "Accept:
 
 # Clone the repository
 cd /home/ubuntu
-git clone https://x-access-token:$INSTALLATION_TOKEN@github.com/${git_repository_url} app
+git clone https://x-access-token:$INSTALLATION_TOKEN@${git_repository_url} app
 
 cd app
 

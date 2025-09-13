@@ -125,6 +125,10 @@ resource "aws_instance" "telebirr_client" {
   security_groups = [aws_security_group.telebirr_client_sg.name]
   iam_instance_profile = aws_iam_instance_profile.telebirr_client_profile.name
 
+  metadata_options {
+    http_tokens = "required"
+  }
+
   user_data = templatefile("${path.module}/user-data.sh", {
     git_repository_url = var.git_repository_url,
     telebirr_secrets   = var.telebirr_secrets,
