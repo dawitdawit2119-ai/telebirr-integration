@@ -1,0 +1,70 @@
+
+variable "aws_region" {
+  description = "The AWS region to deploy the resources in."
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "instance_type" {
+  description = "The type of EC2 instance to launch."
+  type        = string
+  default     = "t2.micro"
+}
+
+variable "key_name" {
+  description = "The name of the EC2 Key Pair to allow SSH access."
+  type        = string
+  default     = "dev-app-ec2"
+}
+
+
+
+variable "project_name" {
+  description = "The name of the project."
+  type        = string
+  default     = "telebirr-client"
+}
+
+variable "git_repository_url" {
+  description = "The URL of the Git repository to clone."
+  type        = string
+  default     = "git@github.com:wetruck-ai/telebirr-integration.git"
+}
+
+variable "github_app_id_secret_name" {
+  description = "The name of the AWS Secret containing the GitHub App ID."
+  type        = string
+  default     = "github-app-id"
+}
+
+variable "github_app_private_key_secret_name" {
+  description = "The name of the AWS Secret containing the GitHub App private key."
+  type        = string
+  default     = "github-app-private-key"
+}
+
+variable "telebirr_secrets" {
+  description = "The name of the AWS Secret containing the Telebirr credentials."
+  type        = string
+  default     = "telebirr"
+}
+
+variable "ssh_location" {
+  description = "The IP address to allow SSH access from. For better security, this should be your own IP address."
+  type        = string
+  default     = "98.116.237.142/32"
+}
+
+variable "domain_name" {
+  description = "The domain name for the application."
+  type        = string
+  default     = "telebirr.wetruck.ai"
+}
+
+variable "hosted_zone_id" {
+  description = "The ID of the hosted zone for the domain."
+  type        = string
+  default     = "Z04249823MCX4O1U6GHO9"
+}
+
+

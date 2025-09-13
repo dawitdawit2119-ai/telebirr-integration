@@ -1,0 +1,67 @@
+#!/bin/bash
+
+# Update and install dependencies
+apt-get update
+apt-get install -y docker.io docker-compose awscli jq
+
+# Install gh cli
+curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+apt-get update
+apt-get install gh -y
+
+# Set environment variables
+echo "TELEBIRR_SECRETS=${telebirr_secrets}" >> /etc/environment
+echo "AWS_REGION=${aws_region}" >> /etc/environment
+source /etc/environment
+
+# Get GitHub App credentials from Secrets Manager
+APP_ID=$(aws secretsmanager get-secret-value --secret-id ${github_app_id_secret_name} --region ${aws_region} | jq -r .SecretString)
+PRIVATE_KEY=$(aws secretsmanager get-secret-value --secret-id ${github_app_private_key_secret_name} --region ${aws_region} | jq -r .SecretString)
+
+# Generate JWT
+NOW=$(date +%s)
+IAT=$(($NOW - 60))
+EXP=$(($NOW + 600))
+HEADER=$(echo -n '{"alg":"RS256","typ":"JWT"}' | base64url)
+PAYLOAD=$(echo -n "{\"iat\":$IAT,\"exp\":$EXP,\"iss\":\"$APP_ID\"}" | base64url)
+SIGNATURE=$(echo -n "$HEADER.$PAYLOAD" | openssl dgst -sha256 -sign <(echo -n "$PRIVATE_KEY") | base64url)
+JWT="$HEADER.$PAYLOAD.$SIGNATURE"
+
+# Get installation ID
+INSTALLATION_ID=$(curl -s -X GET -H "Authorization: Bearer $JWT" -H "Accept: application/vnd.github.v3+json" https://api.github.com/app/installations | jq -r ' .[0].id')
+
+# Get installation token
+INSTALLATION_TOKEN=$(curl -s -X POST -H "Authorization: Bearer $JWT" -H "Accept: application/vnd.github.v3+json" https://api.github.com/app/installations/$INSTALLATION_ID/access_tokens | jq -r ' .token')
+
+# Clone the repository
+cd /home/ubuntu
+git clone https://x-access-token:$INSTALLATION_TOKEN@github.com/${git_repository_url} app
+
+cd app
+
+# Obtain SSL certificate
+certbot certonly --standalone -d ${domain_name} --non-interactive --agree-tos -m todd@wetruck.ai
+
+# Create a docker-compose override file
+cat <<EOF > docker-compose.override.yml
+version: '3'
+services:
+  app:
+    environment:
+      - TELEBIRR_SECRETS=${telebirr_secrets}
+      - AWS_REGION=${aws_region}
+    ports:
+      - "443:8000"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+    command: >
+      sh -c "
+        ln -s /etc/letsencrypt/live/${domain_name}/fullchain.pem /app/fullchain.pem && 
+        ln -s /etc/letsencrypt/live/${domain_name}/privkey.pem /app/privkey.pem && 
+        uvicorn telebirr_client.main:app --host 0.0.0.0 --port 8000 --ssl-keyfile /app/privkey.pem --ssl-certfile /app/fullchain.pem
+      "
+EOF
+
+# Run the app with docker-compose
+docker-compose up -d

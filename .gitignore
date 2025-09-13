@@ -205,3 +205,9 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+telebirr.py
+telebirr_test.py
+payment.html
+.terraform*
+terraform.tfstate*
