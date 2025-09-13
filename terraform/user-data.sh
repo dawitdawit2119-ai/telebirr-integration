@@ -2,7 +2,7 @@
 
 # Update and install dependencies
 apt-get update
-apt-get install -y docker.io docker-compose awscli jq basez certbot
+apt-get install -y docker.io docker-compose-plugin awscli jq basez certbot
 
 # Add ubuntu user to docker group
 usermod -aG docker ubuntu
@@ -12,6 +12,9 @@ curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | tee /etc/apt/sources.list.d/github-cli.list > /dev/null
 apt-get update
 apt-get install gh -y
+
+# Ensure Docker daemon is running and enabled
+systemctl enable --now docker
 
 # Set environment variables
 echo "TELEBIRR_SECRETS=${telebirr_secrets}" >> /etc/environment
@@ -75,5 +78,5 @@ services:
       "
 EOF
 
-# Run the app with docker-compose
-docker-compose up -d
+# Run the app with Docker Compose v2
+docker compose up -d
