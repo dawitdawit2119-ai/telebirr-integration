@@ -4,6 +4,9 @@
 apt-get update
 apt-get install -y docker.io docker-compose awscli jq basez certbot
 
+# Add ubuntu user to docker group
+usermod -aG docker ubuntu
+
 # Install gh cli
 curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | tee /etc/apt/sources.list.d/github-cli.list > /dev/null

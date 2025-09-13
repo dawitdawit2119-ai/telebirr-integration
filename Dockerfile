@@ -10,7 +10,7 @@ WORKDIR /app
 COPY pyproject.toml poetry.lock ./
 
 # Install the dependencies
-RUN poetry install --no-root --no-dev
+RUN poetry install --no-root
 
 # Copy the application code
 COPY . .
