@@ -169,6 +169,83 @@ docker compose up -d
 Auto-renewal
 
 - Pure manual DNS-01 cannot auto-renew without API access to your DNS provider. Set a reminder to repeat the issuance every ~60–75 days, or establish cross-account Route53 access to automate.
+- Alternatively, you can use Certbot manual hooks to automate DNS updates if you have API access to Route53 in the hosted-zone account. See below.
+
+### Optional: Automated DNS-01 via Certbot Manual Hooks (Route53)
+
+If your Route53 hosted zone is in a separate AWS account, you can still automate DNS-01 by having the EC2 instance assume a role in that account from within Certbot’s manual auth/cleanup hooks.
+
+1) Provide credentials/role and Zone ID
+
+- Set the hosted zone ID and (optionally) the cross-account role ARN on the EC2 host:
+
+```
+echo 'HZ_ID=<Zxxxxxxxxxxxxx>' | sudo tee -a /etc/environment
+echo 'CERTBOT_AWS_ROLE_ARN=arn:aws:iam::<HOSTED_ZONE_ACCOUNT_ID>:role/<acme-route53-role>' | sudo tee -a /etc/environment
+source /etc/environment
+```
+
+2) Use the provided hook scripts for issuance
+
+- Hooks live in the repo:
+  - `scripts/certbot-auth.sh` – creates the `_acme-challenge` TXT
+  - `scripts/certbot-cleanup.sh` – removes the TXT
+
+- Issue or renew non-interactively:
+
+```
+sudo CERTBOT_AWS_ROLE_ARN="$CERTBOT_AWS_ROLE_ARN" HZ_ID="$HZ_ID" \
+  certbot certonly \
+  --manual --preferred-challenges dns \
+  --manual-auth-hook /home/ubuntu/app/scripts/certbot-auth.sh \
+  --manual-cleanup-hook /home/ubuntu/app/scripts/certbot-cleanup.sh \
+  -d "$DOMAIN_NAME" --agree-tos -m you@example.com --no-eff-email --manual-public-ip-logging-ok --non-interactive
+```
+
+3) Configure unattended renewals
+
+- Certbot records the hooks in the renewal config for the certificate, so `certbot renew` reuses them.
+- Create a systemd timer to run renew daily and reload nginx when a cert changes:
+
+Create `/etc/systemd/system/certbot-renew.service`:
+
+```
+[Unit]
+Description=Renew Let's Encrypt certificates
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=DOMAIN_NAME=%h
+Environment=HZ_ID=%h
+Environment=CERTBOT_AWS_ROLE_ARN=%h
+ExecStart=/usr/bin/certbot renew --quiet --deploy-hook "docker compose -f /home/ubuntu/app/docker-compose.yml exec nginx nginx -s reload"
+```
+
+Create `/etc/systemd/system/certbot-renew.timer`:
+
+```
+[Unit]
+Description=Daily certbot renewal
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Enable and test:
+
+```
+sudo systemctl daemon-reload
+sudo systemctl enable --now certbot-renew.timer
+sudo systemctl list-timers | grep certbot
+```
+
+Note: Replace placeholders above as appropriate. The hooks will assume the specified role (if provided) to change Route53 records in the hosted-zone account, then clean up after validation.
 - If you prefer automated renewals without DNS access, you can temporarily open port 443 to the internet during renewal windows and use TLS-ALPN-01 with the snap version of Certbot:
   - `sudo snap install core; sudo snap refresh core`
   - `sudo snap install --classic certbot; sudo ln -s /snap/bin/certbot /usr/bin/certbot`

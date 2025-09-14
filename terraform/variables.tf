@@ -74,6 +74,12 @@ variable "hosted_zone_id" {
   default     = "Z04249823MCX4O1U6GHO9"
 }
 
+variable "route53_assume_role_arn" {
+  description = "Optional: Cross-account IAM Role ARN in the hosted-zone account that EC2 may assume for DNS-01 automation (sts:AssumeRole). Leave blank to skip."
+  type        = string
+  default     = "arn:aws:iam::047719638913:role/Assume_ManagedRoute53"
+}
+
 variable "cloudwatch_log_stream" {
   description = "CloudWatch Log Stream name for application logs."
   type        = string

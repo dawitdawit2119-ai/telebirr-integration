@@ -44,6 +44,8 @@ echo "AWS_DEFAULT_REGION=${aws_region}" >> /etc/environment
 echo "CLOUDWATCH_LOG_GROUP=${cloudwatch_log_group}" >> /etc/environment
 echo "CLOUDWATCH_LOG_STREAM=${cloudwatch_log_stream}" >> /etc/environment
 echo "DOMAIN_NAME=${domain_name}" >> /etc/environment
+echo "HZ_ID=${hosted_zone_id}" >> /etc/environment
+echo "CERTBOT_AWS_ROLE_ARN=${route53_assume_role_arn}" >> /etc/environment
 source /etc/environment
 
 # Get GitHub App credentials from Secrets Manager

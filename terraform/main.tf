@@ -114,6 +114,27 @@ resource "aws_iam_role_policy" "telebirr_client_policy" {
   })
 }
 
+# Allow EC2 role to assume a cross-account Route53 role (if provided)
+resource "aws_iam_policy" "assume_route53_role_policy" {
+  name  = "${var.project_name}-assume-route53-role"
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect = "Allow",
+        Action = ["sts:AssumeRole"],
+        Resource = var.route53_assume_role_arn
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "assume_route53_role_attachment" {
+  role       = aws_iam_role.telebirr_client_role.name
+  policy_arn = aws_iam_policy.assume_route53_role_policy.arn
+}
+
 # (Removed) Route53 DNS-01 IAM policy and attachment – cert issuance handled manually
 
 resource "aws_iam_instance_profile" "telebirr_client_profile" {
@@ -141,7 +162,9 @@ resource "aws_instance" "telebirr_client" {
     domain_name        = var.domain_name,
     aws_region         = var.aws_region,
     cloudwatch_log_group  = aws_cloudwatch_log_group.telebirr_client_lg.name,
-    cloudwatch_log_stream = var.cloudwatch_log_stream
+    cloudwatch_log_stream = var.cloudwatch_log_stream,
+    hosted_zone_id        = var.hosted_zone_id,
+    route53_assume_role_arn = var.route53_assume_role_arn
   })
 
   tags = {
