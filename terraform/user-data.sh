@@ -82,8 +82,3 @@ install -d -o ubuntu -g ubuntu /home/ubuntu
 cd /home/ubuntu
 sudo -u ubuntu -H git clone "https://x-access-token:$INSTALLATION_TOKEN@github.com/${git_repository_url}" app
 sudo chown -R ubuntu:ubuntu /home/ubuntu/app
-
-cd app
-
-# Run the app with Docker Compose v2
-docker compose up -d
