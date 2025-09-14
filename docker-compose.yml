@@ -6,12 +6,12 @@ services:
       - "443:8000"
     command: >
       sh -c '
-        DOMAIN="$DOMAIN_NAME"
-        CERT_DIR="/etc/letsencrypt/live/$DOMAIN"
-        if [ -n "$DOMAIN" ] && [ -f "$CERT_DIR/fullchain.pem" ] && [ -f "$CERT_DIR/privkey.pem" ]; then
-          echo "Starting app with TLS for $DOMAIN"
+        DOMAIN="$$DOMAIN_NAME"
+        CERT_DIR="/etc/letsencrypt/live/$$DOMAIN"
+        if [ -n "$$DOMAIN" ] && [ -f "$$CERT_DIR/fullchain.pem" ] && [ -f "$$CERT_DIR/privkey.pem" ]; then
+          echo "Starting app with TLS for $$DOMAIN"
           exec poetry run uvicorn telebirr_client.main:app --host 0.0.0.0 --port 8000 \
-            --ssl-keyfile "$CERT_DIR/privkey.pem" --ssl-certfile "$CERT_DIR/fullchain.pem"
+            --ssl-keyfile "$$CERT_DIR/privkey.pem" --ssl-certfile "$$CERT_DIR/fullchain.pem"
         else
           echo "TLS certs not found, starting HTTP on 8000"
           exec poetry run uvicorn telebirr_client.main:app --host 0.0.0.0 --port 8000
