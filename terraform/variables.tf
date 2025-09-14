@@ -58,7 +58,7 @@ variable "ssh_location" {
 variable "domain_name" {
   description = "The domain name for the application."
   type        = string
-  default     = "telebirr.wetruck.ai"
+  default     = "dev-telebirr.wetruck.ai"
 }
 
 variable "hosted_zone_id" {
