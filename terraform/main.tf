@@ -9,7 +9,8 @@ provider "aws" {
 }
 
 data "aws_ssm_parameter" "ubuntu_ami" {
-  name = "/aws/service/canonical/ubuntu/server/22.04/stable/current/amd64/hvm/ebs-gp2/ami-id"
+  count = var.ubuntu_ami_id == "" ? 1 : 0
+  name  = "/aws/service/canonical/ubuntu/server/22.04/stable/current/amd64/hvm/ebs-gp2/ami-id"
 }
 
 resource "aws_security_group" "telebirr_client_sg" {
@@ -121,7 +122,7 @@ resource "aws_iam_instance_profile" "telebirr_client_profile" {
 }
 
 resource "aws_instance" "telebirr_client" {
-  ami           = data.aws_ssm_parameter.ubuntu_ami.value
+  ami           = var.ubuntu_ami_id != "" ? var.ubuntu_ami_id : data.aws_ssm_parameter.ubuntu_ami[0].value
   instance_type = var.instance_type
   key_name      = var.key_name
   security_groups = [aws_security_group.telebirr_client_sg.name]
@@ -138,7 +139,9 @@ resource "aws_instance" "telebirr_client" {
     github_app_id_secret_name = var.github_app_id_secret_name,
     github_app_private_key_secret_name = var.github_app_private_key_secret_name,
     domain_name        = var.domain_name,
-    aws_region         = var.aws_region
+    aws_region         = var.aws_region,
+    cloudwatch_log_group  = aws_cloudwatch_log_group.telebirr_client_lg.name,
+    cloudwatch_log_stream = var.cloudwatch_log_stream
   })
 
   tags = {

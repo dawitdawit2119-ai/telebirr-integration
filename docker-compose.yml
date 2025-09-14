@@ -7,5 +7,7 @@ services:
     environment:
       - TELEBIRR_SECRETS=${TELEBIRR_SECRETS}
       - AWS_REGION=${AWS_REGION}
+      - CLOUDWATCH_LOG_GROUP=${CLOUDWATCH_LOG_GROUP}
+      - CLOUDWATCH_LOG_STREAM=${CLOUDWATCH_LOG_STREAM}
 
     restart: unless-stopped

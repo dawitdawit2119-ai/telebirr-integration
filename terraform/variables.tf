@@ -18,6 +18,13 @@ variable "key_name" {
 }
 
 
+variable "ubuntu_ami_id" {
+  description = "Optional: explicit Ubuntu AMI ID to use (bypass SSM lookup)."
+  type        = string
+  default     = ""
+}
+
+
 
 variable "project_name" {
   description = "The name of the project."
@@ -67,4 +74,8 @@ variable "hosted_zone_id" {
   default     = "Z04249823MCX4O1U6GHO9"
 }
 
-
+variable "cloudwatch_log_stream" {
+  description = "CloudWatch Log Stream name for application logs."
+  type        = string
+  default     = "app"
+}

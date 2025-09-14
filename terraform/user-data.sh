@@ -40,6 +40,8 @@ systemctl enable --now docker
 # Set environment variables
 echo "TELEBIRR_SECRETS=${telebirr_secrets}" >> /etc/environment
 echo "AWS_REGION=${aws_region}" >> /etc/environment
+echo "CLOUDWATCH_LOG_GROUP=${cloudwatch_log_group}" >> /etc/environment
+echo "CLOUDWATCH_LOG_STREAM=${cloudwatch_log_stream}" >> /etc/environment
 source /etc/environment
 
 # Get GitHub App credentials from Secrets Manager
