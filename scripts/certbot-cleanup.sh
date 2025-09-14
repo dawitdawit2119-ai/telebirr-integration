@@ -6,7 +6,11 @@ set -euo pipefail
 assume_role() {
   local role_arn=$1
   local json
-  json=$(aws sts assume-role --role-arn "$role_arn" --role-session-name certbot-dns01 --duration-seconds 900)
+  local args=(--role-arn "$role_arn" --role-session-name certbot-dns01 --duration-seconds 900)
+  if [[ -n "${CERTBOT_AWS_EXTERNAL_ID:-}" ]]; then
+    args+=(--external-id "$CERTBOT_AWS_EXTERNAL_ID")
+  fi
+  json=$(aws sts assume-role "${args[@]}")
   export AWS_ACCESS_KEY_ID=$(printf '%s' "$json" | jq -r .Credentials.AccessKeyId)
   export AWS_SECRET_ACCESS_KEY=$(printf '%s' "$json" | jq -r .Credentials.SecretAccessKey)
   export AWS_SESSION_TOKEN=$(printf '%s' "$json" | jq -r .Credentials.SessionToken)
@@ -50,4 +54,3 @@ aws route53 change-resource-record-sets \
   --change-batch "$CHANGE" >/dev/null 2>&1 || true
 
 exit 0
-
