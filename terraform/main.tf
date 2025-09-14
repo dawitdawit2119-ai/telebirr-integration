@@ -34,7 +34,7 @@ resource "aws_security_group" "telebirr_client_sg" {
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.ssh_location, "196.188.120.3/32"]
   }
 
   egress {
