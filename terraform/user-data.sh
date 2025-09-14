@@ -71,9 +71,11 @@ INSTALLATION_ID=$(curl -s -X GET -H "Authorization: Bearer $JWT" -H "Accept: app
 # Get installation token
 INSTALLATION_TOKEN=$(curl -s -X POST -H "Authorization: Bearer $JWT" -H "Accept: application/vnd.github.v3+json" https://api.github.com/app/installations/$INSTALLATION_ID/access_tokens | jq -r ' .token')
 
-# Clone the repository
+# Clone the repository as the ubuntu user and ensure ownership
+install -d -o ubuntu -g ubuntu /home/ubuntu
 cd /home/ubuntu
-git clone https://x-access-token:$INSTALLATION_TOKEN@github.com/${git_repository_url} app
+sudo -u ubuntu -H git clone "https://x-access-token:$INSTALLATION_TOKEN@github.com/${git_repository_url}" app
+sudo chown -R ubuntu:ubuntu /home/ubuntu/app
 
 cd app
 
