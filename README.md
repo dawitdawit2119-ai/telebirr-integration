@@ -186,7 +186,10 @@ sudo CERTBOT_AWS_ROLE_ARN="$CERTBOT_AWS_ROLE_ARN" HZ_ID="$HZ_ID" \
   --manual-cleanup-hook /home/ubuntu/app/scripts/certbot-cleanup.sh \
   -d "$DOMAIN_NAME" --agree-tos -m you@example.com --no-eff-email --manual-public-ip-logging-ok --non-interactive
 ```
-
+- Dry run renew:
+```
+sudo CERTBOT_AWS_ROLE_ARN="$CERTBOT_AWS_ROLE_ARN" CERTBOT_AWS_EXTERNAL_ID="$CERTBOT_AWS_EXTERNAL_ID" HZ_ID="$HZ_ID" certbot renew --dry-run --manual-auth-hook "bash /home/ubuntu/app/scripts/certbot-auth.sh" --manual-cleanup-hook "bash /home/ubuntu/app/scripts/certbot-cleanup.sh" --deploy-hook "docker compose -f /home/ubuntu/app/docker-compose.yml exec -T nginx nginx -s reload"
+```
 3) Configure unattended renewals
 
 - Certbot records the hooks in the renewal config for the certificate, so `certbot renew` reuses them.
