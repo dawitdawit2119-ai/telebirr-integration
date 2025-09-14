@@ -34,7 +34,7 @@ services:
           echo "[nginx] Missing cert files for $$DOMAIN_NAME in /etc/letsencrypt/live. Install certs, then recreate the service.";
           sleep 60; exit 1;
         fi;
-        # Only substitute DOMAIN_NAME and UPSTREAM to avoid clobbering nginx $vars like $host
-        envsubst '\${DOMAIN_NAME} \${UPSTREAM}' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf;
+        # Only substitute DOMAIN_NAME and UPSTREAM; escape for Compose so it doesn't warn
+        envsubst '$${DOMAIN_NAME} $${UPSTREAM}' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf;
         nginx -t || { echo "[nginx] Config test failed:"; cat /etc/nginx/conf.d/default.conf; exit 1; };
         exec nginx -g "daemon off;"'
