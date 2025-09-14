@@ -18,8 +18,8 @@ echo "[certbot] Issuing/renewing cert for $DOMAIN_NAME via DNS-01…"
 sudo CERTBOT_AWS_ROLE_ARN="${CERTBOT_AWS_ROLE_ARN:-}" HZ_ID="${HZ_ID:-}" \
   certbot certonly \
   --manual --preferred-challenges dns \
-  --manual-auth-hook "$AUTH_HOOK" \
-  --manual-cleanup-hook "$CLEANUP_HOOK" \
+  --manual-auth-hook "bash $AUTH_HOOK" \
+  --manual-cleanup-hook "bash $CLEANUP_HOOK" \
   -d "$DOMAIN_NAME" \
   --agree-tos -m todd@wetruck.ai --no-eff-email \
   --manual-public-ip-logging-ok --non-interactive "$@"
