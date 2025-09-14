@@ -46,6 +46,7 @@ echo "CLOUDWATCH_LOG_STREAM=${cloudwatch_log_stream}" >> /etc/environment
 echo "DOMAIN_NAME=${domain_name}" >> /etc/environment
 echo "HZ_ID=${hosted_zone_id}" >> /etc/environment
 echo "CERTBOT_AWS_ROLE_ARN=${route53_assume_role_arn}" >> /etc/environment
+echo "CERTBOT_AWS_EXTERNAL_ID=${route53_external_id}" >> /etc/environment
 source /etc/environment
 
 # Get GitHub App credentials from Secrets Manager

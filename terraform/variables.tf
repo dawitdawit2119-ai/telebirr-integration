@@ -85,3 +85,9 @@ variable "cloudwatch_log_stream" {
   type        = string
   default     = "app"
 }
+
+variable "route53_external_id" {
+  description = "External ID of the assumed role in main account with Route53 permissions"
+  type        = string
+  default     = "route53-cross-123"
+}

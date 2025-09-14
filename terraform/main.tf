@@ -164,7 +164,8 @@ resource "aws_instance" "telebirr_client" {
     cloudwatch_log_group  = aws_cloudwatch_log_group.telebirr_client_lg.name,
     cloudwatch_log_stream = var.cloudwatch_log_stream,
     hosted_zone_id        = var.hosted_zone_id,
-    route53_assume_role_arn = var.route53_assume_role_arn
+    route53_assume_role_arn = var.route53_assume_role_arn,
+    route53_external_id     = var.route53_external_id
   })
 
   tags = {
