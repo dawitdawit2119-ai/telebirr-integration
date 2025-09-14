@@ -200,20 +200,19 @@ bash scripts/certbot-issue.sh --force-renewal
 After that, `bash scripts/certbot-renew.sh` and the systemd timer will work non-interactively.
 - Create a systemd timer to run renew daily and reload nginx when a cert changes:
 
-Create `/etc/systemd/system/certbot-renew.service`:
+Create `/etc/systemd/system/certbot-renew.service` (uses DNS-01 hooks and your env):
 
 ```
 [Unit]
-Description=Renew Let's Encrypt certificates
-After=network-online.target
+Description=Renew Let's Encrypt certificates (DNS-01 hooks)
+After=network-online.target docker.service
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-Environment=DOMAIN_NAME=%h
-Environment=HZ_ID=%h
-Environment=CERTBOT_AWS_ROLE_ARN=%h
-ExecStart=/usr/bin/certbot renew --quiet --deploy-hook "docker compose -f /home/ubuntu/app/docker-compose.yml exec nginx nginx -s reload"
+EnvironmentFile=/etc/environment
+WorkingDirectory=/home/ubuntu/app
+ExecStart=/usr/bin/env bash -lc '/home/ubuntu/app/scripts/certbot-renew.sh'
 ```
 
 Create `/etc/systemd/system/certbot-renew.timer`:
@@ -224,6 +223,7 @@ Description=Daily certbot renewal
 
 [Timer]
 OnCalendar=daily
+RandomizedDelaySec=1h
 Persistent=true
 
 [Install]
@@ -236,6 +236,12 @@ Enable and test:
 sudo systemctl daemon-reload
 sudo systemctl enable --now certbot-renew.timer
 sudo systemctl list-timers | grep certbot
+```
+
+Tip: Disable the stock certbot.timer to avoid running two schedulers:
+
+```
+sudo systemctl disable --now certbot.timer || true
 ```
 
 Note: Replace placeholders above as appropriate. The hooks will assume the specified role (if provided) to change Route53 records in the hosted-zone account, then clean up after validation.
