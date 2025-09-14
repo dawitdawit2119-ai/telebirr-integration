@@ -81,8 +81,27 @@ cd app
 sed -i '/env_file:/d' docker-compose.yml
 sed -i '/  - .env/d' docker-compose.yml
 
-# Obtain SSL certificate
-certbot certonly --standalone -d ${domain_name} --non-interactive --agree-tos -m todd@wetruck.ai
+# Wait until DNS for the domain resolves to this instance's public IP
+INSTANCE_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4 || true)
+echo "Instance public IP: $INSTANCE_IP"
+echo "Waiting for ${domain_name} to resolve to $INSTANCE_IP..."
+ATTEMPTS=0
+until [ $ATTEMPTS -ge 60 ]; do
+  RESOLVED_IP=$(getent hosts ${domain_name} | awk '{print $1}' | head -n1 || true)
+  echo "Resolved ${domain_name} -> $RESOLVED_IP"
+  if [ -n "$RESOLVED_IP" ] && [ "$RESOLVED_IP" = "$INSTANCE_IP" ]; then
+    echo "DNS is pointing correctly."
+    break
+  fi
+  ATTEMPTS=$((ATTEMPTS+1))
+  sleep 10
+done
+
+# Obtain SSL certificate using TLS-ALPN-01 on port 443 (port 80 not required)
+certbot certonly --standalone \
+  --preferred-challenges tls-alpn-01 \
+  -d ${domain_name} \
+  --non-interactive --agree-tos -m todd@wetruck.ai
 
 # Create a docker-compose override file
 cat <<EOF > docker-compose.override.yml
