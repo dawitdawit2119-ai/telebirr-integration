@@ -139,33 +139,6 @@ Option A — Manual DNS-01 (no open ports required)
 - Certbot will print a TXT record (`_acme-challenge.<your_domain>`). Create that TXT record in the hosted zone where your domain is managed (in the other AWS account). Wait for DNS to propagate, then continue in Certbot.
 - After success, your certs are at `/etc/letsencrypt/live/<your_domain>/{fullchain.pem,privkey.pem}`.
 
-Enable HTTPS for the app
-
-Create `docker-compose.override.yml` in the repo on the instance to mount certs, map 443, and run Uvicorn with TLS:
-
-```
-version: '3'
-services:
-  app:
-    ports:
-      - "443:8000"
-    volumes:
-      - /etc/letsencrypt:/etc/letsencrypt:ro
-    command: >
-      sh -c "
-        uvicorn telebirr_client.main:app \
-          --host 0.0.0.0 --port 8000 \
-          --ssl-keyfile /etc/letsencrypt/live/<your_domain>/privkey.pem \
-          --ssl-certfile /etc/letsencrypt/live/<your_domain>/fullchain.pem
-      "
-```
-
-Apply the override:
-
-```
-docker compose up -d
-```
-
 Auto-renewal
 
 - Pure manual DNS-01 cannot auto-renew without API access to your DNS provider. Set a reminder to repeat the issuance every ~60–75 days, or establish cross-account Route53 access to automate.
