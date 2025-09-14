@@ -3,27 +3,26 @@ services:
     build: .
     ports:
       - "8000:8000"
-      - "443:8000"
-    command: >
-      sh -c '
-        DOMAIN="$$DOMAIN_NAME"
-        CERT_DIR="/etc/letsencrypt/live/$$DOMAIN"
-        if [ -n "$$DOMAIN" ] && [ -f "$$CERT_DIR/fullchain.pem" ] && [ -f "$$CERT_DIR/privkey.pem" ]; then
-          echo "Starting app with TLS for $$DOMAIN"
-          exec poetry run uvicorn telebirr_client.main:app --host 0.0.0.0 --port 8000 \
-            --ssl-keyfile "$$CERT_DIR/privkey.pem" --ssl-certfile "$$CERT_DIR/fullchain.pem"
-        else
-          echo "TLS certs not found, starting HTTP on 8000"
-          exec poetry run uvicorn telebirr_client.main:app --host 0.0.0.0 --port 8000
-        fi'
+    command: ["poetry","run","uvicorn","telebirr_client.main:app","--host","0.0.0.0","--port","8000"]
     environment:
       - TELEBIRR_SECRETS=${TELEBIRR_SECRETS:-}
       - AWS_REGION=${AWS_REGION:-}
       - CLOUDWATCH_LOG_GROUP=${CLOUDWATCH_LOG_GROUP:-}
       - CLOUDWATCH_LOG_STREAM=${CLOUDWATCH_LOG_STREAM:-}
-      - DOMAIN_NAME=${DOMAIN_NAME:-}
-
-    volumes:
-      - /etc/letsencrypt:/etc/letsencrypt:ro
 
     restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    depends_on:
+      - app
+    ports:
+      - "443:443"
+    environment:
+      - DOMAIN_NAME=${DOMAIN_NAME:-}
+      - UPSTREAM=http://app:8000
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    command: >
+      sh -c 'envsubst "$$DOMAIN_NAME $$UPSTREAM" < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && exec nginx -g "daemon off;"'
