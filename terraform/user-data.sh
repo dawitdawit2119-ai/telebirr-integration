@@ -1,10 +1,31 @@
 #!/bin/bash
 
-# Update and install dependencies
-apt-get update
-apt-get install -y docker.io docker-compose-plugin awscli jq basez certbot
+set -euxo pipefail
 
-# Add ubuntu user to docker group
+export DEBIAN_FRONTEND=noninteractive
+
+# Update and install base dependencies
+apt-get update
+apt-get install -y --no-install-recommends \
+  ca-certificates \
+  curl \
+  gnupg \
+  lsb-release \
+  apt-transport-https \
+  awscli \
+  jq \
+  git \
+  certbot
+
+# Install Docker Engine + Compose v2 from Docker apt repo
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+chmod a+r /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+# Add ubuntu user to docker group after installation
 usermod -aG docker ubuntu
 
 # Install gh cli
@@ -25,16 +46,21 @@ source /etc/environment
 APP_ID=$(aws secretsmanager get-secret-value --secret-id ${github_app_id_secret_name} --region ${aws_region} | jq -r .SecretString)
 PRIVATE_KEY=$(aws secretsmanager get-secret-value --secret-id ${github_app_private_key_secret_name} --region ${aws_region} | jq -r .SecretString)
 
+# Helper: base64url without external dependency
+b64url() {
+  base64 -w 0 | tr '+/' '-_' | tr -d '='
+}
+
 # Generate JWT
 NOW=$(date +%s)
 IAT=$(($NOW - 60))
 EXP=$(($NOW + 600))
-HEADER=$(echo -n '{"alg":"RS256","typ":"JWT"}' | base64url)
-PAYLOAD=$(echo -n "{\"iat\":$IAT,\"exp\":$EXP,\"iss\":\"$APP_ID\"}" | base64url)
+HEADER=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+PAYLOAD=$(printf '{"iat":%s,"exp":%s,"iss":"%s"}' "$IAT" "$EXP" "$APP_ID" | b64url)
 
 # Write private key to a temporary file for openssl
 echo "$PRIVATE_KEY" > /tmp/private_key.pem
-SIGNATURE=$(echo -n "$HEADER.$PAYLOAD" | openssl dgst -sha256 -sign /tmp/private_key.pem -binary | base64 -w 0 | tr -d '=' | tr '+' '-' | tr '/' '_')
+SIGNATURE=$(printf "%s" "$HEADER.$PAYLOAD" | openssl dgst -sha256 -sign /tmp/private_key.pem -binary | base64 -w 0 | tr -d '=' | tr '+' '-' | tr '/' '_')
 rm /tmp/private_key.pem
 
 JWT="$HEADER.$PAYLOAD.$SIGNATURE"
