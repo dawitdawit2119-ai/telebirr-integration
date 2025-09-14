@@ -148,7 +148,19 @@ Auto-renewal
 
 If your Route53 hosted zone is in a separate AWS account, you can still automate DNS-01 by having the EC2 instance assume a role in that account from within Certbot’s manual auth/cleanup hooks.
 
-1) Provide credentials/role and Zone ID
+Quick path (when CERTBOT_AWS_ROLE_ARN is set)
+
+- If `echo $CERTBOT_AWS_ROLE_ARN` prints a value (and `DOMAIN_NAME` is set), you can use the wrapper scripts:
+
+```
+cd /home/ubuntu/app
+bash scripts/certbot-issue.sh        # one-time issuance or force reissue with --force-renewal in the script
+bash scripts/certbot-renew.sh        # ad-hoc renew + nginx reload
+```
+
+The scripts read `DOMAIN_NAME`, `HZ_ID`, and `CERTBOT_AWS_ROLE_ARN` from `/etc/environment`, assume the Route53 role if provided, and run Certbot with the DNS hooks.
+
+1) Provide credentials/role and Zone ID (if not already set)
 
 - Set the hosted zone ID and (optionally) the cross-account role ARN on the EC2 host:
 
@@ -178,6 +190,14 @@ sudo CERTBOT_AWS_ROLE_ARN="$CERTBOT_AWS_ROLE_ARN" HZ_ID="$HZ_ID" \
 3) Configure unattended renewals
 
 - Certbot records the hooks in the renewal config for the certificate, so `certbot renew` reuses them.
+- If you originally issued the cert manually (without hooks) and see: "manual plugin is not working; an authentication script must be provided", re-issue once with hooks to update the renewal config:
+
+```
+cd /home/ubuntu/app
+bash scripts/certbot-issue.sh --force-renewal
+```
+
+After that, `bash scripts/certbot-renew.sh` and the systemd timer will work non-interactively.
 - Create a systemd timer to run renew daily and reload nginx when a cert changes:
 
 Create `/etc/systemd/system/certbot-renew.service`:
