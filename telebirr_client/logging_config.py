@@ -12,14 +12,18 @@ def setup_logging(log_level=logging.INFO):
     log_group = os.environ.get("CLOUDWATCH_LOG_GROUP", "telebirr-client-lg")
     log_stream = os.environ.get("CLOUDWATCH_LOG_STREAM", "app")
 
-    # Resolve region robustly: prefer envs, fall back to default session region.
-    region_env = os.environ.get("AWS_REGION", "us-east-1")
+    # Resolve region robustly: sanitize empty envs, prefer envs, then session, then sane default
+    region_env = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
+    if region_env is not None and not region_env.strip():
+        # Avoid botocore picking up empty region and forming invalid endpoints
+        os.environ.pop("AWS_REGION", None)
+        os.environ.pop("AWS_DEFAULT_REGION", None)
+        region_env = None
     session = boto3.session.Session()
-    client_kwargs = {}
-    client_kwargs["region_name"] = region_env
+    effective_region = region_env or session.region_name or "us-east-1"
 
     handler = watchtower.CloudWatchLogHandler(
-        boto3_client=session.client("logs", **client_kwargs),
+        boto3_client=session.client("logs", region_name=effective_region),
         log_group_name=log_group,
         log_stream_name=log_stream,
         send_interval=30,

@@ -1,6 +1,8 @@
 import os
-import boto3
+import time
 import json
+import boto3
+from botocore.exceptions import NoCredentialsError, ClientError
 
 
 def get_secrets():
@@ -8,22 +10,36 @@ def get_secrets():
     if not secret_name:
         return {}
 
-    region_name = os.environ.get("AWS_REGION", "us-east-1")
-    session = boto3.session.Session()
-    client = session.client(service_name="secretsmanager", region_name=region_name)
+    # Determine effective region; sanitize empty env vars to avoid invalid endpoints
+    region_env = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
+    if region_env is not None and not region_env.strip():
+        os.environ.pop("AWS_REGION", None)
+        os.environ.pop("AWS_DEFAULT_REGION", None)
+        region_env = None
 
-    try:
-        get_secret_value_response = client.get_secret_value(SecretId=secret_name)
-    except Exception as e:
-        # For a production environment, you might want to handle this exception more gracefully
-        raise e
-    else:
-        if "SecretString" in get_secret_value_response:
-            secret = get_secret_value_response["SecretString"]
-            return json.loads(secret)
-        else:
-            # Handle binary secret
+    session = boto3.session.Session()
+    effective_region = region_env or session.region_name or "us-east-1"
+    client = session.client(service_name="secretsmanager", region_name=effective_region)
+
+    # Retry briefly to handle IMDS/role readiness on boot
+    last_err = None
+    for attempt in range(1, 6):
+        try:
+            resp = client.get_secret_value(SecretId=secret_name)
+            if "SecretString" in resp:
+                return json.loads(resp["SecretString"])
             return {}
+        except (NoCredentialsError, ClientError) as e:
+            last_err = e
+            time.sleep(min(2 ** attempt, 8))
+            continue
+        except Exception as e:
+            last_err = e
+            time.sleep(min(2 ** attempt, 8))
+            continue
+    if last_err:
+        raise last_err
+    return {}
 
 
 secrets = get_secrets()
