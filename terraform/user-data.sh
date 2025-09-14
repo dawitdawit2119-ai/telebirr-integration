@@ -77,19 +77,5 @@ git clone https://x-access-token:$INSTALLATION_TOKEN@github.com/${git_repository
 
 cd app
 
-# Remove env_file from docker-compose.yml
-sed -i '/env_file:/d' docker-compose.yml
-sed -i '/  - .env/d' docker-compose.yml
-
-# Create a minimal docker-compose override file to pass env vars
-cat <<EOF > docker-compose.override.yml
-version: '3'
-services:
-  app:
-    environment:
-      - TELEBIRR_SECRETS=${telebirr_secrets}
-      - AWS_REGION=${aws_region}
-EOF
-
 # Run the app with Docker Compose v2
 docker compose up -d
