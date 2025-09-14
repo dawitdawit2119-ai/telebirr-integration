@@ -105,6 +105,28 @@ Once the deployment is complete, Terraform will output the static public IP addr
 The application will be running and accessible at:
 `https://<your_domain_name>`
 
+### CloudWatch Logging
+
+- Overview: The app sends logs to Amazon CloudWatch Logs via the Watchtower handler in `telebirr_client/logging_config.py`, and also prints to stdout.
+- Log Group: Terraform creates a log group named `${var.project_name}-lg` and passes that exact name to the instance as `CLOUDWATCH_LOG_GROUP`. By default, this is `telebirr-client-lg`.
+- Log Stream: The container receives `CLOUDWATCH_LOG_STREAM` (default: `app`). The app will create the stream automatically if it does not exist.
+- Environment wiring:
+  - `terraform/main.tf` passes the log group/stream into the user data template.
+  - `terraform/user-data.sh` writes `CLOUDWATCH_LOG_GROUP` and `CLOUDWATCH_LOG_STREAM` into `/etc/environment`.
+  - `docker-compose.yml` forwards these env vars into the container.
+- IAM: The EC2 role has permissions for `logs:CreateLogStream`, `logs:PutLogEvents`, and `logs:DescribeLogStreams` scoped to the created log group.
+
+Validate logs
+
+- On EC2: `docker compose logs -f app`
+- In AWS Console: CloudWatch Logs → Log groups → `<project>-lg` → log stream `app` (or your configured stream).
+
+Troubleshooting
+
+- Invalid endpoint (e.g., `https://logs..amazonaws.com`): Ensure `AWS_REGION` is set in the container (user data exports it), or that the instance/containers can access IMDSv2. Terraform sets `http_put_response_hop_limit = 2` to allow IMDS over Docker bridge networking.
+- AccessDenied on PutLogEvents: Make sure `CLOUDWATCH_LOG_GROUP` matches the Terraform-created group name, and your role policy references that group. The default setup already aligns these.
+- Local development without AWS creds: The app still runs and logs to stdout; CloudWatch delivery may warn. Set `AWS_REGION` and credentials locally if you want logs in CloudWatch during local runs.
+
 ### Step 8: TLS Certificate (Manual)
 
 Because the Route53 hosted zone for your domain is managed in a different AWS account, this project does not auto-provision certificates. Bootstrap brings the app up on plain HTTP (port 8000). Use one of the following manual methods to issue a certificate on the EC2 instance, then enable HTTPS.
