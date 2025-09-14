@@ -1,9 +1,9 @@
-
 import logging
 import os
 
 import watchtower
 from fastapi import Request
+import boto3
 
 
 def setup_logging(log_level=logging.INFO):
@@ -11,7 +11,9 @@ def setup_logging(log_level=logging.INFO):
     logger = logging.getLogger(__name__)
     log_group = os.environ.get("CLOUDWATCH_LOG_GROUP", "telebirr-client")
     log_stream = os.environ.get("CLOUDWATCH_LOG_STREAM", "app")
+    region_name = os.environ.get("AWS_REGION", "us-east-1")
     handler = watchtower.CloudWatchLogHandler(
+        boto3_client=boto3.client("logs", region_name=region_name),
         log_group_name=log_group,
         log_stream_name=log_stream,
         send_interval=30,
