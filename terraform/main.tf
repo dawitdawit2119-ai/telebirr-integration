@@ -113,6 +113,40 @@ resource "aws_iam_role_policy" "telebirr_client_policy" {
   })
 }
 
+# Allow Route53 DNS-01 via certbot-dns-route53
+resource "aws_iam_policy" "route53_dns01_policy" {
+  name        = "${var.project_name}-route53-dns01"
+  description = "Allow certbot to create and verify DNS-01 challenges in Route53"
+
+  policy = jsonencode({
+    Version = "2012-10-17",
+    Statement = [
+      {
+        Effect   = "Allow",
+        Action   = [
+          "route53:ChangeResourceRecordSets",
+          "route53:ListResourceRecordSets"
+        ],
+        Resource = "arn:aws:route53:::hostedzone/${var.hosted_zone_id}"
+      },
+      {
+        Effect = "Allow",
+        Action = [
+          "route53:GetChange",
+          "route53:ListHostedZones",
+          "route53:ListHostedZonesByName"
+        ],
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "route53_dns01_attachment" {
+  role       = aws_iam_role.telebirr_client_role.name
+  policy_arn = aws_iam_policy.route53_dns01_policy.arn
+}
+
 resource "aws_iam_instance_profile" "telebirr_client_profile" {
   name = "${var.project_name}-profile"
   role = aws_iam_role.telebirr_client_role.name

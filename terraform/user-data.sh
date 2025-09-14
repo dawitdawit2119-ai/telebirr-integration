@@ -6,16 +6,17 @@ export DEBIAN_FRONTEND=noninteractive
 
 # Update and install base dependencies
 apt-get update
-apt-get install -y --no-install-recommends \
-  ca-certificates \
-  curl \
-  gnupg \
-  lsb-release \
-  apt-transport-https \
-  awscli \
-  jq \
-  git \
-  certbot
+  apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    gnupg \
+    lsb-release \
+    apt-transport-https \
+    awscli \
+    jq \
+    git \
+    certbot \
+    python3-certbot-dns-route53
 
 # Install Docker Engine + Compose v2 from Docker apt repo
 install -m 0755 -d /etc/apt/keyrings
@@ -81,34 +82,9 @@ cd app
 sed -i '/env_file:/d' docker-compose.yml
 sed -i '/  - .env/d' docker-compose.yml
 
-# Wait until DNS for the domain resolves to this instance's public IP
-# Use EC2 IMDSv2 (metadata requires token per Terraform config)
-IMDS_TOKEN=$(curl -sS -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600" || true)
-INSTANCE_IP=$(curl -sS -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" "http://169.254.169.254/latest/meta-data/public-ipv4" || true)
-# Fallback to external service if metadata is not yet available
-if [ -z "$INSTANCE_IP" ]; then
-  INSTANCE_IP=$(curl -sS https://checkip.amazonaws.com || true)
-fi
-echo "Instance public IP: $INSTANCE_IP"
-echo "Waiting for ${domain_name} to resolve to $INSTANCE_IP..."
-ATTEMPTS=0
-until [ $ATTEMPTS -ge 60 ]; do
-  RESOLVED_IP=$(getent hosts "${domain_name}" | awk '{print $1}' | head -n1 || true)
-  # Normalize values (strip whitespace/newlines)
-  RESOLVED_IP_TRIM=$(printf '%s' "$RESOLVED_IP" | tr -d '[:space:]')
-  INSTANCE_IP_TRIM=$(printf '%s' "$INSTANCE_IP" | tr -d '[:space:]')
-  echo "Resolved ${domain_name} -> $RESOLVED_IP_TRIM (instance: $INSTANCE_IP_TRIM)"
-  if [ -n "$RESOLVED_IP_TRIM" ] && [ "$RESOLVED_IP_TRIM" = "$INSTANCE_IP_TRIM" ]; then
-    echo "DNS is pointing correctly."
-    break
-  fi
-  ATTEMPTS=$((ATTEMPTS+1))
-  sleep 10
-done
-
-# Obtain SSL certificate using TLS-ALPN-01 on port 443 (port 80 not required)
-certbot certonly --standalone \
-  --preferred-challenges tls-alpn-01 \
+# Obtain SSL certificate using DNS-01 with Route53 (no open ports required)
+certbot certonly \
+  --dns-route53 \
   -d ${domain_name} \
   --non-interactive --agree-tos -m todd@wetruck.ai
 
