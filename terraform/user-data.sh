@@ -15,8 +15,7 @@ apt-get update
     awscli \
     jq \
     git \
-    certbot \
-    python3-certbot-dns-route53
+    certbot
 
 # Install Docker Engine + Compose v2 from Docker apt repo
 install -m 0755 -d /etc/apt/keyrings
@@ -82,13 +81,7 @@ cd app
 sed -i '/env_file:/d' docker-compose.yml
 sed -i '/  - .env/d' docker-compose.yml
 
-# Obtain SSL certificate using DNS-01 with Route53 (no open ports required)
-certbot certonly \
-  --dns-route53 \
-  -d ${domain_name} \
-  --non-interactive --agree-tos -m todd@wetruck.ai
-
-# Create a docker-compose override file
+# Create a minimal docker-compose override file to pass env vars
 cat <<EOF > docker-compose.override.yml
 version: '3'
 services:
@@ -96,16 +89,6 @@ services:
     environment:
       - TELEBIRR_SECRETS=${telebirr_secrets}
       - AWS_REGION=${aws_region}
-    ports:
-      - "443:8000"
-    volumes:
-      - /etc/letsencrypt:/etc/letsencrypt
-    command: >
-      sh -c "
-        ln -s /etc/letsencrypt/live/${domain_name}/fullchain.pem /app/fullchain.pem && 
-        ln -s /etc/letsencrypt/live/${domain_name}/privkey.pem /app/privkey.pem && 
-        uvicorn telebirr_client.main:app --host 0.0.0.0 --port 8000 --ssl-keyfile /app/privkey.pem --ssl-certfile /app/fullchain.pem
-      "
 EOF
 
 # Run the app with Docker Compose v2

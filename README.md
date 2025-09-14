@@ -105,7 +105,54 @@ Once the deployment is complete, Terraform will output the static public IP addr
 The application will be running and accessible at:
 `https://<your_domain_name>`
 
-### Step 8: Cleaning Up
+### Step 8: TLS Certificate (Manual)
+
+Because the Route53 hosted zone for your domain is managed in a different AWS account, this project does not auto-provision certificates. Bootstrap brings the app up on plain HTTP (port 8000). Use one of the following manual methods to issue a certificate on the EC2 instance, then enable HTTPS.
+
+Option A — Manual DNS-01 (no open ports required)
+
+- SSH to the EC2 instance.
+- Install or use the packaged Certbot:
+  - `sudo certbot certonly --manual --preferred-challenges dns -d <your_domain> --agree-tos -m <you@example.com> --no-eff-email`
+- Certbot will print a TXT record (`_acme-challenge.<your_domain>`). Create that TXT record in the hosted zone where your domain is managed (in the other AWS account). Wait for DNS to propagate, then continue in Certbot.
+- After success, your certs are at `/etc/letsencrypt/live/<your_domain>/{fullchain.pem,privkey.pem}`.
+
+Enable HTTPS for the app
+
+Create `docker-compose.override.yml` in the repo on the instance to mount certs, map 443, and run Uvicorn with TLS:
+
+```
+version: '3'
+services:
+  app:
+    ports:
+      - "443:8000"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    command: >
+      sh -c "
+        uvicorn telebirr_client.main:app \
+          --host 0.0.0.0 --port 8000 \
+          --ssl-keyfile /etc/letsencrypt/live/<your_domain>/privkey.pem \
+          --ssl-certfile /etc/letsencrypt/live/<your_domain>/fullchain.pem
+      "
+```
+
+Apply the override:
+
+```
+docker compose up -d
+```
+
+Auto-renewal
+
+- Pure manual DNS-01 cannot auto-renew without API access to your DNS provider. Set a reminder to repeat the issuance every ~60–75 days, or establish cross-account Route53 access to automate.
+- If you prefer automated renewals without DNS access, you can temporarily open port 443 to the internet during renewal windows and use TLS-ALPN-01 with the snap version of Certbot:
+  - `sudo snap install core; sudo snap refresh core`
+  - `sudo snap install --classic certbot; sudo ln -s /snap/bin/certbot /usr/bin/certbot`
+  - Stop the app (to free port 443), renew with `sudo certbot certonly --standalone --preferred-challenges tls-alpn-01 -d <your_domain>` and then `docker compose up -d` again. Remember to restore your stricter security group after renewal.
+
+### Step 9: Cleaning Up
 
 To tear down all the AWS resources created by Terraform, run the following command from the `terraform` directory:
 
