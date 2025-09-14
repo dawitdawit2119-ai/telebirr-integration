@@ -76,7 +76,7 @@ The application requires three secrets to be stored in AWS Secrets Manager:
 
 Navigate to the `terraform` directory and edit the `variables.tf` file.
 
-1.  **`git_repository_url`**: Set the `default` value to your repository's **HTTPS URL** (e.g., `https://github.com/your-username/your-repo.git`).
+1.  **`git_repository_url`**: Set the `default` value to your repository's **HTTPS URL** (e.g., `your-username/your-repo.git`).
 2.  **`github_app_id_secret_name`**: Set the `default` value to the name of the secret you created for the GitHub App ID.
 3.  **`github_app_private_key_secret_name`**: Set the `default` value to the name of the secret you created for the GitHub App private key.
 4.  **`ssh_location`**: For enhanced security, change the default `0.0.0.0/0` to your own IP address with a `/32` suffix (e.g., `"1.2.3.4/32"`). This restricts SSH access to your machine.
@@ -101,9 +101,9 @@ Navigate to the `terraform` directory and edit the `variables.tf` file.
 ### Step 7: Accessing the Application
 
 Once the deployment is complete, Terraform will output the static public IP address of the EC2 instance (`instance_public_ip`).
-
-The application will be running and accessible at:
-`https://<your_domain_name>`
+You will need to ssh into the ec2 server to spin up the container with docker compose after Step 8 TLS certificate are installed
+After that, the application will be running and accessible at:
+`http://<instance_public_ip>`
 
 ### CloudWatch Logging
 
@@ -116,11 +116,6 @@ The application will be running and accessible at:
   - `docker-compose.yml` forwards these env vars into the container.
 - IAM: The EC2 role has permissions for `logs:CreateLogStream`, `logs:PutLogEvents`, and `logs:DescribeLogStreams` scoped to the created log group.
 
-Validate logs
-
-- On EC2: `docker compose logs -f app`
-- In AWS Console: CloudWatch Logs → Log groups → `<project>-lg` → log stream `app` (or your configured stream).
-
 Troubleshooting
 
 - Invalid endpoint (e.g., `https://logs..amazonaws.com`): Ensure `AWS_REGION` is set in the container (user data exports it), or that the instance/containers can access IMDSv2. Terraform sets `http_put_response_hop_limit = 2` to allow IMDS over Docker bridge networking.
@@ -129,13 +124,13 @@ Troubleshooting
 
 ### Step 8: TLS Certificate (Manual)
 
-Because the Route53 hosted zone for your domain is managed in a different AWS account, this project does not auto-provision certificates. Bootstrap brings the app up on plain HTTP (port 8000). Use one of the following manual methods to issue a certificate on the EC2 instance, then enable HTTPS.
+Because the Route53 hosted zone is managed in a different AWS account, this project does not auto-provision certificates. Bootstrap brings the app up on plain HTTP (port 8000). Use one of the following manual methods to issue a certificate on the EC2 instance, then enable HTTPS.
 
 Option A — Manual DNS-01 (no open ports required)
 
 - SSH to the EC2 instance.
 - Install or use the packaged Certbot:
-  - `sudo certbot certonly --manual --preferred-challenges dns -d <your_domain> --agree-tos -m <you@example.com> --no-eff-email`
+  - `sudo certbot certonly --manual --preferred-challenges dns -d <your_domain> --agree-tos -m todd@wetruck.ai --no-eff-email`
 - Certbot will print a TXT record (`_acme-challenge.<your_domain>`). Create that TXT record in the hosted zone where your domain is managed (in the other AWS account). Wait for DNS to propagate, then continue in Certbot.
 - After success, your certs are at `/etc/letsencrypt/live/<your_domain>/{fullchain.pem,privkey.pem}`.
 
@@ -144,7 +139,7 @@ Auto-renewal
 - Pure manual DNS-01 cannot auto-renew without API access to your DNS provider. Set a reminder to repeat the issuance every ~60–75 days, or establish cross-account Route53 access to automate.
 - Alternatively, you can use Certbot manual hooks to automate DNS updates if you have API access to Route53 in the hosted-zone account. See below.
 
-### Optional: Automated DNS-01 via Certbot Manual Hooks (Route53)
+### Optional (Manual): Automated DNS-01 via Certbot Manual Hooks (Route53)
 
 If your Route53 hosted zone is in a separate AWS account, you can still automate DNS-01 by having the EC2 instance assume a role in that account from within Certbot’s manual auth/cleanup hooks.
 
