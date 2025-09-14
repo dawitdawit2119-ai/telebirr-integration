@@ -128,7 +128,8 @@ resource "aws_instance" "telebirr_client" {
   iam_instance_profile = aws_iam_instance_profile.telebirr_client_profile.name
 
   metadata_options {
-    http_tokens = "required"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
   }
 
   user_data = templatefile("${path.module}/user-data.sh", {
