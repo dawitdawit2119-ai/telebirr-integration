@@ -82,14 +82,23 @@ sed -i '/env_file:/d' docker-compose.yml
 sed -i '/  - .env/d' docker-compose.yml
 
 # Wait until DNS for the domain resolves to this instance's public IP
-INSTANCE_IP=$(curl -s http://169.254.169.254/latest/meta-data/public-ipv4 || true)
+# Use EC2 IMDSv2 (metadata requires token per Terraform config)
+IMDS_TOKEN=$(curl -sS -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600" || true)
+INSTANCE_IP=$(curl -sS -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" "http://169.254.169.254/latest/meta-data/public-ipv4" || true)
+# Fallback to external service if metadata is not yet available
+if [ -z "$INSTANCE_IP" ]; then
+  INSTANCE_IP=$(curl -sS https://checkip.amazonaws.com || true)
+fi
 echo "Instance public IP: $INSTANCE_IP"
 echo "Waiting for ${domain_name} to resolve to $INSTANCE_IP..."
 ATTEMPTS=0
 until [ $ATTEMPTS -ge 60 ]; do
-  RESOLVED_IP=$(getent hosts ${domain_name} | awk '{print $1}' | head -n1 || true)
-  echo "Resolved ${domain_name} -> $RESOLVED_IP"
-  if [ -n "$RESOLVED_IP" ] && [ "$RESOLVED_IP" = "$INSTANCE_IP" ]; then
+  RESOLVED_IP=$(getent hosts "${domain_name}" | awk '{print $1}' | head -n1 || true)
+  # Normalize values (strip whitespace/newlines)
+  RESOLVED_IP_TRIM=$(printf '%s' "$RESOLVED_IP" | tr -d '[:space:]')
+  INSTANCE_IP_TRIM=$(printf '%s' "$INSTANCE_IP" | tr -d '[:space:]')
+  echo "Resolved ${domain_name} -> $RESOLVED_IP_TRIM (instance: $INSTANCE_IP_TRIM)"
+  if [ -n "$RESOLVED_IP_TRIM" ] && [ "$RESOLVED_IP_TRIM" = "$INSTANCE_IP_TRIM" ]; then
     echo "DNS is pointing correctly."
     break
   fi
