@@ -34,3 +34,8 @@ async def telebirr_callback(request: Request):
     # Here you can process the data from telebirr
     # and relay it to your existing backend.
     return {"status": "ok"}
+
+
+@app.get("/healthcheck")
+def root() -> dict[str, str]:
+    return {"message": "Hello World"}
