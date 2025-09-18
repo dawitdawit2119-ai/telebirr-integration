@@ -248,7 +248,17 @@ Note: Replace placeholders above as appropriate. The hooks will assume the speci
   - `sudo snap install --classic certbot; sudo ln -s /snap/bin/certbot /usr/bin/certbot`
   - Stop the app (to free port 443), renew with `sudo certbot certonly --standalone --preferred-challenges tls-alpn-01 -d <your_domain>` and then `docker compose up -d` again. Remember to restore your stricter security group after renewal.
 
-### Step 9: Cleaning Up
+
+### Step 9: Deploy
+
+To tear down all the AWS resources created by Terraform, run the following command from the `terraform` directory:
+
+```bash
+cd app
+docker compose up -d
+```
+
+### Step 10: Cleaning Up
 
 To tear down all the AWS resources created by Terraform, run the following command from the `terraform` directory:
 

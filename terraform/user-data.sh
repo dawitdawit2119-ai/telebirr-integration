@@ -83,3 +83,6 @@ install -d -o ubuntu -g ubuntu /home/ubuntu
 cd /home/ubuntu
 sudo -u ubuntu -H git clone "https://x-access-token:$INSTALLATION_TOKEN@github.com/${git_repository_url}" app
 sudo chown -R ubuntu:ubuntu /home/ubuntu/app
+
+# Ensure shell helper scripts are executable for timers/hooks
+find /home/ubuntu/app/scripts -type f -name '*.sh' -exec chmod +x {} +

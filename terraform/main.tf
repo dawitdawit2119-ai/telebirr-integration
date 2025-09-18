@@ -174,7 +174,16 @@ resource "aws_instance" "telebirr_client" {
 }
 
 resource "aws_eip" "telebirr_client_eip" {
-  instance = aws_instance.telebirr_client.id
+  domain = "vpc"
+
+  tags = {
+    Name = "${var.project_name}-eip"
+  }
+}
+
+resource "aws_eip_association" "telebirr_client_eip_assoc" {
+  instance_id   = aws_instance.telebirr_client.id
+  allocation_id = aws_eip.telebirr_client_eip.id
 }
 
 resource "aws_route53_record" "telebirr_client_dns" {
