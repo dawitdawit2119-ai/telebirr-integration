@@ -28,8 +28,8 @@ def create_payment(payment_request: PaymentRequest):
     return {"paymentUrl": payment_url}
 
 
-@app.post("/telebirr/callback")
-async def telebirr_callback(request: Request):
+@app.post("/callback")
+async def callback(request: Request):
     data = await request.json()
     # Here you can process the data from telebirr
     # and relay it to your existing backend.
