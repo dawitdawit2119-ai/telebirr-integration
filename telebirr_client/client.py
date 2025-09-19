@@ -76,6 +76,13 @@ class TelebirrClient:
         self.notify_path = config.NOTIFY_URL
         self.web_url = config.TELEBIRR_WEB_URL
         self._client = httpx.Client(transport=httpx.HTTPTransport(verify=False))
+        print(self.fabric_app_id)
+        print(self.app_secret)
+        print(self.merchant_app_id)
+        print(self.merchant_code)
+        print(self.base_url)
+        print(self.notify_path)
+        print(self.web_url)
 
     def apply_fabric_token(self) -> Any:
         headers = {"Content-Type": "application/json", "X-APP-Key": self.fabric_app_id}
@@ -87,6 +94,7 @@ class TelebirrClient:
                 headers=headers,
                 data=data,  # type: ignore[arg-type]
             )
+            print(fabric_token_res)
         except Exception as e:
             print(f"Error getting fabric token from telebirr: {e}")
             return None
