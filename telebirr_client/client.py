@@ -104,6 +104,7 @@ class TelebirrClient:
         )
 
         prepay_id = create_order_result["biz_content"]["prepay_id"]
+        print("prepay id: ", prepay_id)
         raw_request = self.create_raw_request(prepay_id)
 
         return raw_request
