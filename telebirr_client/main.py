@@ -30,18 +30,21 @@ def create_payment(payment_request: PaymentRequest):
 
 class TelebirrCallbackData(BaseModel):
     notify_url: str
-    # appid: str
-    # notify_time: str
-    # merch_code: str
-    # merch_order_id: str
-    # payment_order_id: str
-    # total_amount: str
-    # trans_id: str
-    # trans_currency: str
-    # trade_status: str
-    # trans_end_time: str
-    # sign: str
-    # sign_type: str
+    appid: str
+    notify_time: str
+    merch_code: str
+    merch_order_id: str
+    payment_order_id: str
+    total_amount: str
+    trans_id: str
+    trans_currency: str
+    trade_status: str
+    trans_end_time: str
+    sign: str
+    sign_type: str
+
+    class Config:
+        extra = "forbid"
 
 
 @app.post("/callback")
