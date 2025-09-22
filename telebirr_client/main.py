@@ -28,11 +28,25 @@ def create_payment(payment_request: PaymentRequest):
     return {"paymentUrl": payment_url}
 
 
+class TelebirrCallbackData(BaseModel):
+    notify_url: str
+    # appid: str
+    # notify_time: str
+    # merch_code: str
+    # merch_order_id: str
+    # payment_order_id: str
+    # total_amount: str
+    # trans_id: str
+    # trans_currency: str
+    # trade_status: str
+    # trans_end_time: str
+    # sign: str
+    # sign_type: str
+
+
 @app.post("/callback")
-async def callback(request: Request):
-    data = await request.json()
-    # Here you can process the data from telebirr
-    # and relay it to your existing backend.
+async def callback(data: TelebirrCallbackData):
+    print(data)
     return {"status": "ok"}
 
 
