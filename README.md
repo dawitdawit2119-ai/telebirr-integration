@@ -265,3 +265,8 @@ To tear down all the AWS resources created by Terraform, run the following comma
 ```bash
 terraform destroy
 ```
+
+### Local test
+```bash
+TELEBIRR_SECRETS=telebirr AWS_REGION=us-east-1 poetry run python telebirr_test.py
+```
