@@ -208,6 +208,5 @@ __marimo__/
 
 telebirr.py
 telebirr_test.py
-payment.html
 .terraform*
 terraform.tfstate*

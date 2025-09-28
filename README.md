@@ -270,3 +270,7 @@ terraform destroy
 ```bash
 TELEBIRR_SECRETS=telebirr AWS_REGION=us-east-1 poetry run python telebirr_test.py
 ```
+### Test payment url
+```bash
+python -m http.server 8000
+```
