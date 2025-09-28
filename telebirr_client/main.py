@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 from .client import TelebirrClient
 from .logging_config import setup_logging
+from uuid import UUID
 
 app = FastAPI()
 
@@ -17,6 +18,7 @@ async def log_middleware(request: Request, call_next):
 
 
 class PaymentRequest(BaseModel):
+    shipment_id: UUID
     title: str
     amount: str
 
@@ -24,7 +26,11 @@ class PaymentRequest(BaseModel):
 @app.post("/payment")
 def create_payment(payment_request: PaymentRequest):
     client = TelebirrClient()
-    payment_url = client.create_order(payment_request.title, payment_request.amount)
+    payment_url = client.create_order(
+        payment_request.title,
+        payment_request.amount,
+        payment_request.shipment_id,
+    )
     return {"paymentUrl": payment_url}
 
 

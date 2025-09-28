@@ -10,8 +10,9 @@ import httpx
 from Crypto.Hash import SHA256
 from Crypto.PublicKey import RSA
 from Crypto.Signature import pss
-
+from uuid import UUID
 from . import config
+from telebirr_client.database import insert_transaction
 
 SIGN_TYPE = "SHA256WithRSA"
 
@@ -92,7 +93,7 @@ class TelebirrClient:
             return None
         return fabric_token_res.json()["token"]
 
-    def create_order(self, title: str, amount: str) -> str:
+    def create_order(self, title: str, amount: str, shipment_id: UUID) -> str:
         fabric_token = self.apply_fabric_token()
         if not fabric_token:
             return ""
@@ -104,7 +105,18 @@ class TelebirrClient:
         )
 
         prepay_id = create_order_result["biz_content"]["prepay_id"]
-        print("prepay id: ", prepay_id)
+        merch_order_id = create_order_result["biz_content"]["merch_order_id"]
+        insert_transaction(
+            prepay_id=prepay_id,
+            merch_order_id=merch_order_id,
+            shipment_id=str(shipment_id),
+            total_amount=amount,
+            merch_code=self.merchant_code,
+            app_id=self.merchant_app_id,
+            trans_currency="ETB",
+            trade_type="WebCheckout",
+        )
+
         raw_request = self.create_raw_request(prepay_id)
 
         return raw_request
