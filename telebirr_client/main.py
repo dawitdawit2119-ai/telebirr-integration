@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from . import database
 from .client import TelebirrClient
 from .logging_config import setup_logging
+from pydantic import Field
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +24,7 @@ async def log_middleware(request: Request, call_next):
 
 
 class PaymentRequest(BaseModel):
-    shipment_id: UUID
+    shipmentd: UUID = Field(alias="shipmentId")
     title: str
     amount: str
 
@@ -83,7 +84,9 @@ async def callback(data: TelebirrCallbackData):
         logger.info(f"Callback processed for merch_order_id {data.merch_order_id}")
         return {"status": "ok"}
     except Exception as e:
-        logger.error(f"Error processing callback for merch_order_id {data.merch_order_id}: {e}")
+        logger.error(
+            f"Error processing callback for merch_order_id {data.merch_order_id}: {e}"
+        )
         return {"error": "Could not process callback"}
 
 
