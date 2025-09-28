@@ -24,7 +24,7 @@ async def log_middleware(request: Request, call_next):
 
 
 class PaymentRequest(BaseModel):
-    shipmentd: UUID = Field(alias="shipmentId")
+    shipmentd: UUID
     title: str
     amount: str
 
