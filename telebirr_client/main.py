@@ -7,7 +7,6 @@ from pydantic import BaseModel
 from . import database
 from .client import TelebirrClient
 from .logging_config import setup_logging
-from pydantic import Field
 
 logger = logging.getLogger(__name__)
 
