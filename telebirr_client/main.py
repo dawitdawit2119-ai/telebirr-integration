@@ -29,11 +29,11 @@ class PaymentRequest(BaseModel):
 
 
 @app.post("/payment")
-def create_payment(payment_request: PaymentRequest):
+async def create_payment(payment_request: PaymentRequest):
     try:
         logger.info(f"Creating payment for shipment {payment_request.shipment_id}")
         client = TelebirrClient()
-        payment_url = client.create_order(
+        payment_url = await client.create_order(
             payment_request.title,
             payment_request.amount,
             payment_request.shipment_id,
@@ -83,9 +83,7 @@ async def callback(data: TelebirrCallbackData):
         logger.info(f"Callback processed for merch_order_id {data.merch_order_id}")
         return {"status": "ok"}
     except Exception as e:
-        logger.error(
-            f"Error processing callback for merch_order_id {data.merch_order_id}: {e}"
-        )
+        logger.error(f"Error processing callback for merch_order_id {data.merch_order_id}: {e}")
         return {"error": "Could not process callback"}
 
 

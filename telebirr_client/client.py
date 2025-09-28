@@ -79,15 +79,15 @@ class TelebirrClient:
         self.base_url = config.TELEBIRR_API_URL
         self.notify_path = config.NOTIFY_URL
         self.web_url = config.TELEBIRR_WEB_URL
-        self._client = httpx.Client(transport=httpx.HTTPTransport(verify=False))
+        self._client = httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(verify=False))
 
-    def apply_fabric_token(self) -> Any:
+    async def apply_fabric_token(self) -> Any:
         headers = {"Content-Type": "application/json", "X-APP-Key": self.fabric_app_id}
         payload = {"appSecret": self.app_secret}
         data = json.dumps(payload)
         try:
             logger.info("Requesting fabric token from telebirr...")
-            fabric_token_res = self._client.post(
+            fabric_token_res = await self._client.post(
                 url=self.base_url + "/payment/v1/token",
                 headers=headers,
                 data=data,  # type: ignore[arg-type]
@@ -103,12 +103,12 @@ class TelebirrClient:
             logger.error(f"An unexpected error occurred: {e}")
             return None
 
-    def create_order(self, title: str, amount: str, shipment_id: UUID) -> str:
-        fabric_token = self.apply_fabric_token()
+    async def create_order(self, title: str, amount: str, shipment_id: UUID) -> str:
+        fabric_token = await self.apply_fabric_token()
         if not fabric_token:
             return ""
 
-        create_order_result = self.request_create_order(
+        create_order_result = await self.request_create_order(
             fabric_token,
             title=title,
             amount=amount,
@@ -131,7 +131,7 @@ class TelebirrClient:
 
         return raw_request
 
-    def request_create_order(self, fabric_token: str, title: str, amount: str) -> Any:
+    async def request_create_order(self, fabric_token: str, title: str, amount: str) -> Any:
         headers = {
             "Content-Type": "application/json",
             "X-APP-Key": self.fabric_app_id,
@@ -140,7 +140,7 @@ class TelebirrClient:
         payload = self.create_request_object(title, amount)
 
         logger.info("Requesting to create order from telebirr...")
-        server_output = self._client.post(
+        server_output = await self._client.post(
             url=self.base_url + "/payment/v1/merchant/preOrder",
             headers=headers,
             data=payload,  # type: ignore[arg-type]
