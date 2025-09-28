@@ -1,14 +1,19 @@
 from __future__ import annotations
 
+import logging
 from datetime import date
 from datetime import datetime
 from datetime import timezone
-from sqlalchemy import create_engine, ForeignKey
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker, Mapped, mapped_column
-from . import config
-from uuid import UUID
 from typing import Optional
+from uuid import UUID
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, Mapped, mapped_column
+from sqlalchemy.ext.declarative import declarative_base
+
+from . import config
+
+logger = logging.getLogger(__name__)
 
 
 def now_utc() -> datetime:
@@ -68,6 +73,7 @@ def insert_transaction(
 ):
     db = SessionLocal()
     try:
+        logger.info(f"Inserting transaction with merch_order_id: {merch_order_id}")
         transaction = TelebirrPayment(
             merch_code=merch_code,
             app_id=app_id,
@@ -83,5 +89,62 @@ def insert_transaction(
         db.add(transaction)
         db.commit()
         db.refresh(transaction)
+        logger.info(
+            f"Successfully inserted transaction with merch_order_id: {merch_order_id}"
+        )
+    except Exception as e:
+        logger.error(
+            f"Error inserting transaction with merch_order_id: {merch_order_id}, error: {e}"
+        )
+        db.rollback()
+    finally:
+        db.close()
+
+
+def update_transaction(
+    merch_order_id: str,
+    payment_order_id: str,
+    trade_status: str,
+    trans_id: str,
+    notify_time: str,
+    trade_end_time: str,
+    app_id: str,
+    merch_code: str,
+):
+    db = SessionLocal()
+    try:
+        logger.info(f"Updating transaction with merch_order_id: {merch_order_id}")
+        transaction = (
+            db.query(TelebirrPayment)
+            .filter(TelebirrPayment.merch_order_id == merch_order_id)
+            .first()
+        )
+        if transaction:
+            if transaction.app_id != app_id or transaction.merch_code != merch_code:
+                logger.error(
+                    f"app_id or merch_code mismatch for merch_order_id: {merch_order_id}"
+                )
+                return
+
+            transaction.payment_order_id = payment_order_id
+            transaction.trade_status = trade_status
+            transaction.trans_id = trans_id
+            transaction.notify_time = notify_time
+            transaction.trade_end_time = trade_end_time
+            transaction.updated_by = 1  # Or get the user from the request context
+            db.commit()
+            db.refresh(transaction)
+            logger.info(
+                f"Successfully updated transaction with merch_order_id: {merch_order_id}"
+            )
+        else:
+            logger.warning(
+                f"Transaction not found with merch_order_id: {merch_order_id}"
+            )
+    except Exception as e:
+        logger.error(
+            f"Error updating transaction with merch_order_id: {merch_order_id}, error: {e}"
+        )
+        db.rollback()
     finally:
         db.close()

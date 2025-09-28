@@ -1,18 +1,21 @@
 import json
+import logging
 import secrets
 import string
 import time
-from base64 import b64decode
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from typing import Any
+from uuid import UUID
 
 import httpx
 from Crypto.Hash import SHA256
 from Crypto.PublicKey import RSA
 from Crypto.Signature import pss
-from uuid import UUID
+
 from . import config
 from telebirr_client.database import insert_transaction
+
+logger = logging.getLogger(__name__)
 
 SIGN_TYPE = "SHA256WithRSA"
 
@@ -83,15 +86,22 @@ class TelebirrClient:
         payload = {"appSecret": self.app_secret}
         data = json.dumps(payload)
         try:
+            logger.info("Requesting fabric token from telebirr...")
             fabric_token_res = self._client.post(
                 url=self.base_url + "/payment/v1/token",
                 headers=headers,
                 data=data,  # type: ignore[arg-type]
             )
-        except Exception as e:
-            print(f"Error getting fabric token from telebirr: {e}")
+            fabric_token_res.raise_for_status()
+            token = fabric_token_res.json()["token"]
+            logger.info("Successfully requested fabric token from telebirr.")
+            return token
+        except httpx.HTTPError as e:
+            logger.error(f"Error getting fabric token from telebirr: {e}")
             return None
-        return fabric_token_res.json()["token"]
+        except Exception as e:
+            logger.error(f"An unexpected error occurred: {e}")
+            return None
 
     def create_order(self, title: str, amount: str, shipment_id: UUID) -> str:
         fabric_token = self.apply_fabric_token()
@@ -129,11 +139,14 @@ class TelebirrClient:
         }
         payload = self.create_request_object(title, amount)
 
+        logger.info("Requesting to create order from telebirr...")
         server_output = self._client.post(
             url=self.base_url + "/payment/v1/merchant/preOrder",
             headers=headers,
             data=payload,  # type: ignore[arg-type]
         )
+        server_output.raise_for_status()
+        logger.info("Successfully requested to create order from telebirr.")
 
         return server_output.json()
 
