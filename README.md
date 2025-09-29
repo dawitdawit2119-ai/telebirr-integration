@@ -268,6 +268,9 @@ terraform destroy
 
 ### Local test
 ```bash
+poetry install
+```
+```bash
 TELEBIRR_SECRETS=telebirr AWS_REGION=us-east-1 poetry run python telebirr_test.py
 ```
 ### Test payment url
