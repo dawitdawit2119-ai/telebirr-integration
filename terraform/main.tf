@@ -21,21 +21,21 @@ resource "aws_security_group" "telebirr_client_sg" {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = [var.ssh_location]
+    cidr_blocks = var.ssh_location
   }
 
   ingress {
     from_port   = 8000
     to_port     = 8000
     protocol    = "tcp"
-    cidr_blocks = [var.ssh_location, "196.188.120.3/32"]
+    cidr_blocks = concat(var.ssh_location, ["196.188.120.3/32"])
   }
 
   ingress {
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
-    cidr_blocks = [var.ssh_location, "196.188.120.3/32"]
+    cidr_blocks = concat(var.ssh_location, ["196.188.120.3/32"])
   }
 
   egress {

@@ -57,9 +57,9 @@ variable "telebirr_secrets" {
 }
 
 variable "ssh_location" {
-  description = "The IP address to allow SSH access from. For better security, this should be your own IP address."
-  type        = string
-  default     = "98.116.237.142/32"
+  description = "The IP addresses to allow SSH access from. For better security, this should be your own IP address."
+  type        = list(string)
+  default     = ["98.116.237.142/32", "102.218.51.145/32"]
 }
 
 variable "domain_name" {
