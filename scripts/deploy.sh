@@ -85,6 +85,9 @@ echo "Pulling latest from origin/$BRANCH…"
 git fetch origin
 git reset --hard "origin/$BRANCH"
 
+# Ensure certbot scripts remain executable for systemd hooks
+chmod +x scripts/certbot-*.sh
+
 echo "Rebuilding and restarting containers…"
 docker compose up -d --build
 docker compose ps
