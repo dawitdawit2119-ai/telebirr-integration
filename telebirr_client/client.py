@@ -79,7 +79,9 @@ class TelebirrClient:
         self.base_url = config.TELEBIRR_API_URL
         self.notify_path = config.NOTIFY_URL
         self.web_url = config.TELEBIRR_WEB_URL
-        self._client = httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(verify=False))
+        self._client = httpx.AsyncClient(
+            transport=httpx.AsyncHTTPTransport(verify=False)
+        )
 
     async def apply_fabric_token(self) -> Any:
         headers = {"Content-Type": "application/json", "X-APP-Key": self.fabric_app_id}
@@ -131,7 +133,9 @@ class TelebirrClient:
 
         return raw_request
 
-    async def request_create_order(self, fabric_token: str, title: str, amount: str) -> Any:
+    async def request_create_order(
+        self, fabric_token: str, title: str, amount: str
+    ) -> Any:
         headers = {
             "Content-Type": "application/json",
             "X-APP-Key": self.fabric_app_id,
@@ -165,7 +169,7 @@ class TelebirrClient:
         biz = {
             "notify_url": self.notify_path,
             "business_type": "TransferToOtherOrg",
-            "trade_type": "WebCheckout",
+            "trade_type": "Checkout",
             "appid": self.merchant_app_id,
             "merch_code": self.merchant_code,
             "merch_order_id": create_merchant_order_id(),
@@ -201,7 +205,7 @@ class TelebirrClient:
         raw_request = raw_request + "sign=" + sign_req(maps)
         raw_request = (
             raw_request
-            + "&version=1.0&trade_type=WebCheckout&use_notice_key=false&language=en"
+            + "&version=1.0&trade_type=Checkout&use_notice_key=false&language=en"
         )
 
         return self.web_url + raw_request
