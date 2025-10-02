@@ -82,6 +82,7 @@ class TelebirrClient:
         self._client = httpx.AsyncClient(
             transport=httpx.AsyncHTTPTransport(verify=False)
         )
+        logger.info(f"Telebirr client initialized with notify url: {self.notify_path}")
 
     async def apply_fabric_token(self) -> Any:
         headers = {"Content-Type": "application/json", "X-APP-Key": self.fabric_app_id}
