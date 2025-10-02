@@ -13,6 +13,26 @@ data "aws_ssm_parameter" "ubuntu_ami" {
   name  = "/aws/service/canonical/ubuntu/server/22.04/stable/current/amd64/hvm/ebs-gp2/ami-id"
 }
 
+data "aws_availability_zones" "available" {
+  state = "available"
+}
+
+data "aws_subnet" "default" {
+  filter {
+    name   = "default-for-az"
+    values = ["true"]
+  }
+
+  filter {
+    name   = "availability-zone"
+    values = [data.aws_availability_zones.available.names[0]]
+  }
+}
+
+locals {
+  selected_subnet_id = var.subnet_id != "" ? var.subnet_id : data.aws_subnet.default.id
+}
+
 resource "aws_security_group" "telebirr_client_sg" {
   name        = "${var.project_name}-sg"
   description = "Security group for the Telebirr client EC2 instance."
@@ -142,12 +162,30 @@ resource "aws_iam_instance_profile" "telebirr_client_profile" {
   role = aws_iam_role.telebirr_client_role.name
 }
 
+resource "aws_network_interface" "telebirr_client_primary" {
+  subnet_id       = local.selected_subnet_id
+  security_groups = [aws_security_group.telebirr_client_sg.id]
+
+  tags = {
+    Name = "${var.project_name}-eni"
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
 resource "aws_instance" "telebirr_client" {
   ami           = var.ubuntu_ami_id != "" ? var.ubuntu_ami_id : data.aws_ssm_parameter.ubuntu_ami[0].value
   instance_type = var.instance_type
   key_name      = var.key_name
-  security_groups = [aws_security_group.telebirr_client_sg.name]
   iam_instance_profile = aws_iam_instance_profile.telebirr_client_profile.name
+
+  network_interface {
+    network_interface_id = aws_network_interface.telebirr_client_primary.id
+    device_index         = 0
+    delete_on_termination = false
+  }
 
   metadata_options {
     http_tokens                 = "required"
@@ -182,8 +220,8 @@ resource "aws_eip" "telebirr_client_eip" {
 }
 
 resource "aws_eip_association" "telebirr_client_eip_assoc" {
-  instance_id   = aws_instance.telebirr_client.id
-  allocation_id = aws_eip.telebirr_client_eip.id
+  allocation_id        = aws_eip.telebirr_client_eip.id
+  network_interface_id = aws_network_interface.telebirr_client_primary.id
 }
 
 resource "aws_route53_record" "telebirr_client_dns" {

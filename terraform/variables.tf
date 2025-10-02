@@ -17,6 +17,12 @@ variable "key_name" {
   default     = "dev-app-ec2"
 }
 
+variable "subnet_id" {
+  description = "Optional: specific subnet ID to host the Telebirr client. Leave blank to use the default subnet in the first available AZ."
+  type        = string
+  default     = ""
+}
+
 
 variable "ubuntu_ami_id" {
   description = "Optional: explicit Ubuntu AMI ID to use (bypass SSM lookup)."
