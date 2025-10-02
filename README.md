@@ -277,3 +277,7 @@ TELEBIRR_SECRETS=telebirr AWS_REGION=us-east-1 poetry run python telebirr_test.p
 ```bash
 python -m http.server 8000
 ```
+
+### Deploy updated code
+cd /home/ubuntu/app
+bash scripts/deploy.sh
