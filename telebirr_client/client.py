@@ -18,6 +18,7 @@ from telebirr_client.database import insert_transaction
 logger = logging.getLogger(__name__)
 
 SIGN_TYPE = "SHA256WithRSA"
+TRADE_TYPE = "Checkout"
 
 
 def sign_req(request: dict[str, str]) -> str:
@@ -127,7 +128,7 @@ class TelebirrClient:
             merch_code=self.merchant_code,
             app_id=self.merchant_app_id,
             trans_currency="ETB",
-            trade_type="WebCheckout",
+            trade_type=TRADE_TYPE,
         )
 
         raw_request = self.create_raw_request(prepay_id)
@@ -170,7 +171,7 @@ class TelebirrClient:
         biz = {
             "notify_url": self.notify_path,
             "business_type": "TransferToOtherOrg",
-            "trade_type": "WebCheckout",
+            "trade_type": TRADE_TYPE,
             "appid": self.merchant_app_id,
             "merch_code": self.merchant_code,
             "merch_order_id": create_merchant_order_id(),
@@ -206,7 +207,7 @@ class TelebirrClient:
         raw_request = raw_request + "sign=" + sign_req(maps)
         raw_request = (
             raw_request
-            + "&version=1.0&trade_type=WebCheckout&use_notice_key=false&language=en"
+            + f"&version=1.0&trade_type={TRADE_TYPE}&use_notice_key=false&language=en"
         )
 
         return self.web_url + raw_request
