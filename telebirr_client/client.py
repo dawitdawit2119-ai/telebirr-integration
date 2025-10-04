@@ -170,7 +170,7 @@ class TelebirrClient:
         biz = {
             "notify_url": self.notify_path,
             "business_type": "TransferToOtherOrg",
-            "trade_type": "Checkout",
+            "trade_type": "WebCheckout",
             "appid": self.merchant_app_id,
             "merch_code": self.merchant_code,
             "merch_order_id": create_merchant_order_id(),
@@ -206,7 +206,7 @@ class TelebirrClient:
         raw_request = raw_request + "sign=" + sign_req(maps)
         raw_request = (
             raw_request
-            + "&version=1.0&trade_type=Checkout&use_notice_key=false&language=en"
+            + "&version=1.0&trade_type=WebCheckout&use_notice_key=false&language=en"
         )
 
         return self.web_url + raw_request
