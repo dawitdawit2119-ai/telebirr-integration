@@ -151,6 +151,8 @@ class TelebirrClient:
             headers=headers,
             data=payload,  # type: ignore[arg-type]
         )
+        print("server_output", server_output)
+        print("server_output text", server_output.text)
         server_output.raise_for_status()
         logger.info("Successfully requested to create order from telebirr.")
 
