@@ -18,7 +18,7 @@ from telebirr_client.database import insert_transaction
 logger = logging.getLogger(__name__)
 
 SIGN_TYPE = "SHA256WithRSA"
-TRADE_TYPE = "Checkout"
+TRADE_TYPE = "WebCheckout"
 
 
 def sign_req(request: dict[str, str]) -> str:
