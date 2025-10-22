@@ -67,16 +67,22 @@ class TelebirrCallbackData(BaseModel):
     sign_type: str
 
     class Config:
-        extra = "allow"
+        extra = "forbid"
 
 
 @app.post("/callback")
-async def callback(data: TelebirrCallbackData):
+async def callback(request: Request):
     try:
-        logger.info(data.dict())
+        raw_body = await request.body()
+        logger.info(f"Raw callback body: {raw_body.decode()}")
+
+        data = TelebirrCallbackData.parse_raw(raw_body)
+        logger.info(f"Parsed callback data: {data.dict()}")
+
         logger.info(
             f"Received callback for merch_order_id {data.merch_order_id}"
         )
+
         database.update_transaction(
             merch_order_id=data.merch_order_id,
             payment_order_id=data.payment_order_id,
@@ -92,9 +98,7 @@ async def callback(data: TelebirrCallbackData):
         )
         return {"status": "ok"}
     except Exception as e:
-        logger.error(
-            f"Error processing callback for merch_order_id {data.merch_order_id}: {e}"
-        )
+        logger.error(f"Error processing callback: {e}", exc_info=True)
         return {"error": "Could not process callback"}
 
 
