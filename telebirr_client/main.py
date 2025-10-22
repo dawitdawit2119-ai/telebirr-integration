@@ -72,9 +72,8 @@ class TelebirrCallbackData(BaseModel):
 
 @app.post("/callback")
 async def callback(data: TelebirrCallbackData):
-
     try:
-        print(data)
+        logger.info(data.dict())
         logger.info(
             f"Received callback for merch_order_id {data.merch_order_id}"
         )
