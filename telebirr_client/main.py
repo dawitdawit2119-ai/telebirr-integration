@@ -66,8 +66,8 @@ class TelebirrCallbackData(BaseModel):
     sign: str
     sign_type: str
 
-    # class Config:
-    #     extra = "forbid"
+    class Config:
+        extra = "allow"
 
 
 @app.post("/callback")
