@@ -30,22 +30,33 @@ def setup_logging(log_level=logging.INFO):
     session = boto3.session.Session()
     effective_region = region_env or session.region_name or "us-east-1"
 
-    handler = watchtower.CloudWatchLogHandler(
-        boto3_client=session.client("logs", region_name=effective_region),
-        log_group_name=log_group,
-        log_stream_name=log_stream,
-        send_interval=30,
-        create_log_group=False,
-        create_log_stream=True,
+    handler = next(
+        (
+            existing
+            for existing in root_logger.handlers
+            if isinstance(existing, watchtower.CloudWatchLogHandler)
+        ),
+        None,
     )
-
-    if not any(isinstance(existing, watchtower.CloudWatchLogHandler) for existing in root_logger.handlers):
-        handler.setLevel(log_level)
+    if not handler:
+        handler = watchtower.CloudWatchLogHandler(
+            boto3_client=session.client("logs", region_name=effective_region),
+            log_group_name=log_group,
+            log_stream_name=log_stream,
+            send_interval=30,
+            create_log_group=False,
+            create_log_stream=True,
+        )
         root_logger.addHandler(handler)
+    handler.setLevel(log_level)
 
-    request_logger = logging.getLogger("telebirr_client.request")
+    for logger_name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        uvicorn_logger = logging.getLogger(logger_name)
+        uvicorn_logger.handlers.clear()
+        uvicorn_logger.setLevel(log_level)
+        uvicorn_logger.propagate = True
 
     def log_request(request: Request):
-        request_logger.info(f"{request.method} {request.url} {request.client.host}")
+        root_logger.info(f"{request.method} {request.url} {request.client.host}")
 
     return log_request
