@@ -31,18 +31,14 @@ class PaymentRequest(BaseModel):
 @app.post("/payment")
 async def create_payment(payment_request: PaymentRequest):
     try:
-        logger.info(
-            f"Creating payment for shipment {payment_request.shipment_id}"
-        )
+        logger.info(f"Creating payment for shipment {payment_request.shipment_id}")
         client = TelebirrClient()
         payment_url = await client.create_order(
             payment_request.title,
             payment_request.amount,
             payment_request.shipment_id,
         )
-        logger.info(
-            f"Payment url created for shipment {payment_request.shipment_id}"
-        )
+        logger.info(f"Payment url created for shipment {payment_request.shipment_id}")
         return {"paymentUrl": payment_url}
     except Exception as e:
         logger.error(
@@ -73,10 +69,8 @@ class TelebirrCallbackData(BaseModel):
 @app.post("/callback")
 async def callback(data: TelebirrCallbackData):
     try:
-        logger.info(
-            f"Received callback for merch_order_id {data.merch_order_id}"
-        )
-        database.update_transaction(
+        logger.info(f"Received callback for merch_order_id {data.merch_order_id}")
+        transaction = database.update_transaction(
             merch_order_id=data.merch_order_id,
             payment_order_id=data.payment_order_id,
             trade_status=data.trade_status,
@@ -86,9 +80,15 @@ async def callback(data: TelebirrCallbackData):
             app_id=data.appid,
             merch_code=data.merch_code,
         )
-        logger.info(
-            f"Callback processed for merch_order_id {data.merch_order_id}"
-        )
+        if transaction and data.trade_status.lower() == "completed":
+            shipment_updated = database.mark_shipment_as_paid(
+                shipment_id=transaction.shipment_id,
+            )
+            if not shipment_updated:
+                logger.warning(
+                    f"Failed to mark shipment {transaction.shipment_id} as paid"
+                )
+        logger.info(f"Callback processed for merch_order_id {data.merch_order_id}")
         return {"status": "ok"}
     except Exception as e:
         logger.error(

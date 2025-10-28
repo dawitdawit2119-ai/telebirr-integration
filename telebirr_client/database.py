@@ -7,7 +7,7 @@ from datetime import timezone
 from typing import Optional
 from uuid import UUID
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, Mapped, mapped_column
 from sqlalchemy.ext.declarative import declarative_base
 
@@ -124,7 +124,7 @@ def update_transaction(
                 logger.error(
                     f"app_id or merch_code mismatch for merch_order_id: {merch_order_id}"
                 )
-                return
+                return None
 
             transaction.payment_order_id = payment_order_id
             transaction.trade_status = trade_status
@@ -137,14 +137,48 @@ def update_transaction(
             logger.info(
                 f"Successfully updated transaction with merch_order_id: {merch_order_id}"
             )
+            return transaction
         else:
             logger.warning(
                 f"Transaction not found with merch_order_id: {merch_order_id}"
             )
+            return None
     except Exception as e:
         logger.error(
             f"Error updating transaction with merch_order_id: {merch_order_id}, error: {e}"
         )
         db.rollback()
+        return None
+    finally:
+        db.close()
+
+
+def mark_shipment_as_paid(shipment_id: UUID) -> bool:
+    db = SessionLocal()
+    try:
+        logger.info(
+            f"Marking shipment {shipment_id} as paid with payment status completed"
+        )
+        result = db.execute(
+            text(
+                "UPDATE shipments " "SET is_paid = :is_paid" "WHERE id = :shipment_id"
+            ),
+            {
+                "is_paid": True,
+                "shipment_id": str(shipment_id),
+            },
+        )
+        if result.rowcount == 0:
+            logger.warning(f"Shipment not found with id: {shipment_id}")
+            db.rollback()
+            return False
+
+        db.commit()
+        logger.info(f"Shipment {shipment_id} marked as paid")
+        return True
+    except Exception as e:
+        logger.error(f"Error updating shipment {shipment_id}: {e}")
+        db.rollback()
+        return False
     finally:
         db.close()
