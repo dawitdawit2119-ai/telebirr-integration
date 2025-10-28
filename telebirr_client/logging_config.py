@@ -7,8 +7,16 @@ import boto3
 
 
 def setup_logging(log_level=logging.INFO):
-    logging.basicConfig(level=log_level)
-    logger = logging.getLogger(__name__)
+    root_logger = logging.getLogger()
+    root_logger.setLevel(log_level)
+    if not root_logger.handlers or not any(
+        isinstance(existing, logging.StreamHandler) for existing in root_logger.handlers
+    ):
+        # Ensure stdout logging still works even when handlers existed before
+        stream_handler = logging.StreamHandler()
+        stream_handler.setLevel(log_level)
+        root_logger.addHandler(stream_handler)
+
     log_group = os.environ.get("CLOUDWATCH_LOG_GROUP", "telebirr-client-lg")
     log_stream = os.environ.get("CLOUDWATCH_LOG_STREAM", "app")
 
@@ -31,10 +39,13 @@ def setup_logging(log_level=logging.INFO):
         create_log_stream=True,
     )
 
-    logger.addHandler(handler)
-    logger.addHandler(logging.StreamHandler())
+    if not any(isinstance(existing, watchtower.CloudWatchLogHandler) for existing in root_logger.handlers):
+        handler.setLevel(log_level)
+        root_logger.addHandler(handler)
+
+    request_logger = logging.getLogger("telebirr_client.request")
 
     def log_request(request: Request):
-        logger.info(f"{request.method} {request.url} {request.client.host}")
+        request_logger.info(f"{request.method} {request.url} {request.client.host}")
 
     return log_request
