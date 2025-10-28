@@ -160,13 +160,8 @@ def mark_shipment_as_paid(shipment_id: UUID) -> bool:
             f"Marking shipment {shipment_id} as paid with payment status completed"
         )
         result = db.execute(
-            text(
-                "UPDATE shipments " "SET is_paid = :is_paid" "WHERE id = :shipment_id"
-            ),
-            {
-                "is_paid": True,
-                "shipment_id": str(shipment_id),
-            },
+            text("UPDATE shipments SET is_paid = true WHERE id = :shipment_id"),
+            {"shipment_id": str(shipment_id)},
         )
         if result.rowcount == 0:
             logger.warning(f"Shipment not found with id: {shipment_id}")
