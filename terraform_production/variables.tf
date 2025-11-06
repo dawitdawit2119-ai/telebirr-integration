@@ -59,7 +59,7 @@ variable "github_app_private_key_secret_name" {
 variable "telebirr_secrets" {
   description = "The name of the AWS Secret containing the Telebirr credentials."
   type        = string
-  default     = "backend"
+  default     = "telebirr"
 }
 
 variable "ssh_location" {
@@ -77,7 +77,7 @@ variable "domain_name" {
 variable "hosted_zone_id" {
   description = "The ID of the hosted zone for the domain."
   type        = string
-  default     = "Z0321889HQMMHT77G8VG"
+  default     = "Z04249823MCX4O1U6GHO9"
 }
 
 variable "route53_assume_role_arn" {
@@ -89,7 +89,7 @@ variable "route53_assume_role_arn" {
 variable "cloudwatch_log_stream" {
   description = "CloudWatch Log Stream name for application logs."
   type        = string
-  default     = "app"
+  default     = "telebirr-integration"
 }
 
 variable "route53_external_id" {

@@ -3,9 +3,14 @@ provider "aws" {
 }
 
 provider "aws" {
-  alias   = "route53"
-  region  = var.aws_region
-  profile = "prod-support"
+  alias  = "route53"
+  region = var.aws_region
+
+  assume_role {
+    role_arn     = var.route53_assume_role_arn
+    session_name = "${var.project_name}-route53"
+    external_id  = var.route53_external_id != "" ? var.route53_external_id : null
+  }
 }
 
 data "aws_ssm_parameter" "ubuntu_ami" {
