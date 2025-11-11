@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from . import database
 from .client import TelebirrClient
 from .logging_config import setup_logging
+from .sqs_helper import publish_job
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +88,12 @@ async def callback(data: TelebirrCallbackData):
             if not shipment_updated:
                 logger.warning(
                     f"Failed to mark shipment {transaction.shipment_id} as paid"
-                )
+               )
+            #Enqueue job to SQS to trigger shipment dispatch
+            publish_job(
+                job_type="dispatch_shipment",
+                payload={"shipment_id": str(transaction.shipment_id)}
+            )
         logger.info(f"Callback processed for merch_order_id {data.merch_order_id}")
         return {"status": "ok"}
     except Exception as e:
