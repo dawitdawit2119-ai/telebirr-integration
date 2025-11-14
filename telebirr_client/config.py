@@ -57,4 +57,4 @@ DB_PORT = secrets.get("DB_PORT")
 DB_USER = secrets.get("DB_USER")
 DB_PASSWORD = secrets.get("DB_PASSWORD")
 DB_NAME = secrets.get("DB_NAME")
-
+SQS_QUEUE_URL = secrets.get("JOB_QUEUE_URL")
