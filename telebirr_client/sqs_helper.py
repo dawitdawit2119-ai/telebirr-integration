@@ -1,3 +1,4 @@
+import os
 import json
 import logging
 import boto3
@@ -9,12 +10,21 @@ SQS_QUEUE_URL = config.SQS_QUEUE_URL
 
 _sqs_client: boto3.client = None
 
+
 def get_sqs_client() -> boto3.client:
     global _sqs_client
     if _sqs_client is None:
-        _sqs_client = boto3.client("sqs")
-        logger.info("SQS client initialized using default AWS region (from EC2 metadata)")
+        # Read region directly from environment
+        aws_region = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION")
+        logger.info(f"AWS_REGION at runtime: {aws_region}")
+        # Explicitly pass region to boto3 client
+        _sqs_client = boto3.client(
+            "sqs",
+            region_name=aws_region
+        )
+        logger.info("SQS client initialized with explicit AWS region from environment")
     return _sqs_client
+
 
 def publish_job(job_type: str, payload: dict) -> None:
     sqs_client = get_sqs_client()
